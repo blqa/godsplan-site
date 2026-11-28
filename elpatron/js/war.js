@@ -428,6 +428,32 @@ Core.War = {
         UI.notify(s + e ? `Regresaron a la reserva ${fmt(s)} sicarios y ${fmt(e)} de élite de plazas seguras.` : 'No hay tropas en plazas sin frontera.');
         this.refresh(true);
     },
+    // REFUERZOS: primero la reserva; si no alcanza, jala gente de tus otros estados
+    // (solo lo necesario para ganar con margen y sin dejar a ninguno con menos del 40%)
+    reinforcePlan(inc) {
+        const t = State.territories[inc.target], need = inc.power * 1.2;
+        let sic = t.troops + State.army, eli = (t.elite || 0) + State.elite;
+        const moves = [], def = () => this.defenseWith(inc.target, sic, eli, t.tanks);
+        if (def() < need) {
+            const donors = this.owned().filter(o => o.id !== inc.target && !State.incoming.some(i => i.target === o.id))
+                .sort((a, b) => this.defenseOf(b.id) - this.defenseOf(a.id));
+            for (const o of donors) {
+                if (def() >= need) break;
+                const fs = Math.floor(o.troops * 0.6), fe = Math.floor((o.elite || 0) * 0.6);
+                let ms = 0, me = 0;
+                while (me < fe && def() < need) { const k = Math.min(5, fe - me); me += k; eli += k; }
+                while (ms < fs && def() < need) { const k = Math.min(20, fs - ms); ms += k; sic += k; }
+                if (ms || me) moves.push({ id: o.id, sic: ms, eli: me });
+            }
+        }
+        return { moves, def: def(), sic: sic - t.troops, eli: eli - (t.elite || 0) };
+    },
+    reinforce(inc) {
+        const t = State.territories[inc.target], p = this.reinforcePlan(inc);
+        t.troops += State.army; t.elite = (t.elite || 0) + State.elite; State.army = 0; State.elite = 0;
+        p.moves.forEach(m => { const o = State.territories[m.id]; o.troops -= m.sic; o.elite = (o.elite || 0) - m.eli; t.troops += m.sic; t.elite += m.eli; });
+        if (p.moves.length) UI.notify(`Refuerzos: llegaron ${fmt(p.sic)} 🔫 y ${fmt(p.eli)} 🎖️ (de la reserva y de ${p.moves.map(m => Config.territories[m.id].name).join(', ')}).`);
+    },
     // Los T-90 solo sirven defendiendo: se despliegan todos, uno por uno a la plaza más débil
     placeTanks(list, score) {
         let n = 0;
@@ -1058,7 +1084,7 @@ Core.Rivals = {
             UI.notify(`Abandonaste ${c.name}. Tus hombres y tanques regresaron a la reserva.`, 'bad');
             Core.News.add(`${C.leader} recupera ${c.name} sin disparar un tiro`);
         } else {
-            if (mode === 'reinforce') { t.troops += State.army; State.army = 0; t.elite = (t.elite || 0) + State.elite; State.elite = 0; }
+            if (mode === 'reinforce') Core.War.reinforce(inc);
             const def = Core.War.defenseOf(inc.target) * (0.85 + Math.random() * 0.3);
             Core.War.boom(c.x, c.y, 1);
             Sfx.burst(5);
@@ -1128,7 +1154,7 @@ Core.Rivals = {
         } else if (mode === 'abandon') {
             UI.notify(`Dejaste que ${label} saquearan ${c.name}. ${loot()}`, 'bad');
         } else {
-            if (mode === 'reinforce') { t.troops += State.army; State.army = 0; t.elite = (t.elite || 0) + State.elite; State.elite = 0; }
+            if (mode === 'reinforce') Core.War.reinforce(inc);
             const def = Core.War.defenseOf(inc.target) * (0.85 + Math.random() * 0.3);
             Core.War.boom(c.x, c.y, 0.8);
             Sfx.burst(4);

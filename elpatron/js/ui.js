@@ -176,14 +176,14 @@ const UI = {
         const C = Config.rivals[inc.rid], c = Config.territories[inc.target];
         const def = Core.War.defenseOf(inc.target);
         const tt = State.territories[inc.target];
-        const withAll = Core.War.defenseWith(inc.target, tt.troops + State.army, (tt.elite || 0) + State.elite, tt.tanks);
+        const withAll = Core.War.reinforcePlan(inc).def;
         const wasHidden = box.classList.contains('hidden');
         box.classList.remove('hidden');
         setText('aa-title', inc.fbi ? `FUERZA DE TAREA DEL FBI EN ${c.name.toUpperCase()}` : inc.remnant ? `REMANENTES ATACAN ${c.name.toUpperCase()}` : `${C.leader.toUpperCase()} ATACA ${c.name.toUpperCase()}`);
         setText('aa-desc', `${inc.fbi ? 'Agentes federales y marines gringos vienen por tu plaza' : inc.remnant ? `Una célula suelta de ${C.name} quiere saquear la plaza` : C.name} con ${fmt(inc.power)} de fuerza.${State.incoming.length > 1 ? ` (+${State.incoming.length - 1} ataque más)` : ''}`);
         setText('aa-timer', Math.ceil(inc.left));
         $('aa-bar-fill').style.width = (inc.left / inc.total * 100) + '%';
-        setHTML('aa-stats', `Tu defensa: <b class="${def >= inc.power ? 'green' : 'red'}">${fmt(def)}</b> · con refuerzos: <b class="${withAll >= inc.power ? 'green' : 'red'}">${fmt(withAll)}</b> · Libres: ${fmt(State.army)} sicarios + ${fmt(State.elite)} élite`);
+        setHTML('aa-stats', `Tu defensa: <b class="${def >= inc.power ? 'green' : 'red'}">${fmt(def)}</b> · con refuerzos: <b class="${withAll >= inc.power ? 'green' : 'red'}">${fmt(withAll)}</b> · Libres: ${fmt(State.army)} sicarios + ${fmt(State.elite)} élite${State.army + State.elite ? '' : ' (los refuerzos salen de tus otros estados)'}`);
         if (wasHidden || $('aa-actions').dataset.inc != inc.id) {
             $('aa-actions').dataset.inc = inc.id;
             $('aa-actions').innerHTML = `
