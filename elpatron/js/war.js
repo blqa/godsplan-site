@@ -135,7 +135,7 @@ Core.War = {
     /* ----- Preajustes de organización ----- */
     recallAll(silent) {
         let s = 0, e = 0;
-        this.owned().forEach(t => { s += t.troops; e += t.elite || 0; State.army += t.troops; State.elite += t.elite || 0; t.troops = 0; t.elite = 0; });
+        this.owned().forEach(t => { s += t.troops; e += t.elite || 0; State.army += t.troops; State.elite += t.elite || 0; t.troops = 0; t.elite = 0; State.military[6] += t.tanks || 0; t.tanks = 0; });
         if (!silent) UI.notify(`Regresaron a la reserva ${fmt(s)} sicarios y ${fmt(e)} de élite.`);
     },
     preset(kind) {
@@ -423,10 +423,19 @@ Core.War = {
             if (this.threat(t.id) > 0) return;
             s += t.troops; e += t.elite || 0;
             State.army += t.troops; State.elite += t.elite || 0;
-            t.troops = 0; t.elite = 0;
+            t.troops = 0; t.elite = 0; State.military[6] += t.tanks || 0; t.tanks = 0;
         });
         UI.notify(s + e ? `Regresaron a la reserva ${fmt(s)} sicarios y ${fmt(e)} de élite de plazas seguras.` : 'No hay tropas en plazas sin frontera.');
         this.refresh(true);
+    },
+    // Los T-90 solo sirven defendiendo: se despliegan todos, uno por uno a la plaza más débil
+    placeTanks(list, score) {
+        let n = 0;
+        while (State.military[6] > 0 && list.length) {
+            const t = list.reduce((a, b) => score(b) < score(a) ? b : a);
+            t.tanks = (t.tanks || 0) + 1; State.military[6]--; n++;
+        }
+        return n;
     },
     // Reparte la reserva entre las plazas con frontera según el peligro de cada una
     autoDistribute(res) {
@@ -460,9 +469,10 @@ Core.War = {
             }
         };
         give(sic, 'sic'); give(eli, 'eli');
+        const tk = this.placeTanks(front, ratio);
         const still = front.filter(t => deficit(t.id) > 0).length;
         const left = State.army + State.elite;
-        UI.notify(moved ? `Repartí ${fmt(moved)} hombres en tus ${front.length} fronteras.${left ? ` Quedan ${fmt(left)} libres (la reserva para atacar).` : ''}${still ? ` ${still} plaza(s) siguen débiles: recluta más.` : ''}` : 'No tienes gente libre para repartir.', still ? 'bad' : 'good');
+        UI.notify(moved || tk ? `Repartí ${fmt(moved)} hombres${tk ? ` y ${tk} T-90 🪖` : ''} en tus ${front.length} fronteras.${left ? ` Quedan ${fmt(left)} libres (la reserva para atacar).` : ''}${still ? ` ${still} plaza(s) siguen débiles: recluta más.` : ''}` : 'No tienes gente libre para repartir.', still ? 'bad' : 'good');
         this.refresh(true);
     },
 
@@ -471,7 +481,8 @@ Core.War = {
     spreadEven(sic, eli) {
         const plazas = this.owned().filter(t => t.id !== Config.baseId);
         if (!plazas.length) return UI.notify('Aún no tienes plazas además de tu base.', 'bad');
-        if (sic + eli <= 0) return UI.notify('No tienes tropas en la reserva para repartir.', 'bad');
+        const tk = this.placeTanks(plazas, t => this.defenseOf(t.id));
+        if (sic + eli <= 0) { this.refresh(true); return UI.notify(tk ? `Desplegué ${tk} T-90 🪖 en tus plazas más débiles.` : 'No tienes tropas en la reserva para repartir.', tk ? 'good' : 'bad'); }
         // las plazas que eran de un cártel derrotado pesan el doble (ahí atacan sus restos)
         const w = t => { const o = Config.territories[t.id].owner, R = State.rivals[o]; return R && R.defeated ? 2 : 1; };
         const score = t => this.defenseOf(t.id) / w(t);
@@ -560,7 +571,7 @@ Core.War = {
         setText('val-armypower', 'x' + State.armyPower.toFixed(1));
         setText('btn-weapons', `MEJORAR ARMAMENTO (NV ${(State.weaponsLvl || 0) + 1}) · $${fmt(this.weaponCost())} LIMPIO`);
         setText('btn-deploy-tanks', `T-90 (${State.military[6]}) · DESPLEGAR`);
-        setText('mlrs-count', `MLRS LISTOS: ${State.military[7]}`);
+        setText('mlrs-count', `MLRS LISTOS: ${State.military[7]} (no se reparten: se disparan solos en tu próximo ataque, +${fmt(State.military[7] * 50)} de ataque)`);
     },
     flags(t) {
         const P = State.stats.playTime, f = [];
