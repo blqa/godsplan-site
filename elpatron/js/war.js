@@ -144,7 +144,7 @@ Core.War = {
         const res = { front: 0, balanced: 0.3, attack: 0.6 }[kind];
         if ($('org-reserve')) $('org-reserve').value = String(res);
         this.autoDistribute(res);
-        UI.notify({ front: '🛡️ Todo a las fronteras, primero las más peligrosas.', balanced: '⚖️ Fronteras cubiertas y 30% de reserva.', attack: '⚔️ Fronteras con lo justo y 60% listo para atacar.' }[kind]);
+        
     },
     // ¿cuántos minutos de nómina tienes?
     cushion() {
@@ -448,8 +448,21 @@ Core.War = {
             if (deficit(worst.id) <= 0) break;
             worst.elite = (worst.elite || 0) + 1; State.elite--; eli--; moved++;
         }
+        // lo que sobra (fuera de la reserva que elegiste) también se va a las fronteras,
+        // más a las que tienen más peligro; nadie se queda de vago en la reserva
+        const ratio = t => this.defenseOf(t.id) / Math.max(1, this.threat(t.id));
+        const give = (n, unit) => {
+            const step = Math.max(unit === 'sic' ? 5 : 1, Math.ceil(n / (front.length * 25)));
+            while (n > 0) {
+                const t = front.reduce((a, b) => ratio(b) < ratio(a) ? b : a), m = Math.min(step, n);
+                if (unit === 'sic') { t.troops += m; State.army -= m; } else { t.elite = (t.elite || 0) + m; State.elite -= m; }
+                n -= m; moved += m;
+            }
+        };
+        give(sic, 'sic'); give(eli, 'eli');
         const still = front.filter(t => deficit(t.id) > 0).length;
-        UI.notify(moved ? `Tropas repartidas (${fmt(moved)} hombres).${still ? ` ${still} plaza(s) siguen débiles: recluta más.` : ' Todas tus fronteras están cubiertas.'}` : 'Tus fronteras ya están cubiertas.', still ? 'bad' : 'good');
+        const left = State.army + State.elite;
+        UI.notify(moved ? `Repartí ${fmt(moved)} hombres en tus ${front.length} fronteras.${left ? ` Quedan ${fmt(left)} libres (la reserva para atacar).` : ''}${still ? ` ${still} plaza(s) siguen débiles: recluta más.` : ''}` : 'No tienes gente libre para repartir.', still ? 'bad' : 'good');
         this.refresh(true);
     },
 
