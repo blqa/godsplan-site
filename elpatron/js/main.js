@@ -121,9 +121,33 @@ Core.Game = {
         UI.nav('ops');
         if (State.incoming.length) UI.renderAttackAlert();
 
+        // ⏩ velocidad del tiempo: cada ciclo corre el juego x1, x2, x5 o x10 veces
+        try { this.speed = +localStorage.getItem('elpatron_speed') || 1; } catch (e) { this.speed = 1; }
+        this.renderSpeed();
         // Bucle rápido: 10 veces por segundo
         setInterval(() => {
             if (this.paused) return;
+            for (let i = 0; i < this.speed; i++) this.fastStep();
+            UI.updateHUD();
+        }, 100);
+
+        // Bucle lento: cada 3 segundos
+        setInterval(() => {
+            if (this.paused) return;
+            for (let i = 0; i < this.speed; i++) this.slowStep();
+            Core.Save.save();
+        }, 3000);
+    },
+    SPEEDS: [1, 2, 5, 10],
+    cycleSpeed() {
+        const i = this.SPEEDS.indexOf(this.speed);
+        this.speed = this.SPEEDS[(i + 1) % this.SPEEDS.length];
+        try { localStorage.setItem('elpatron_speed', this.speed); } catch (e) { }
+        this.renderSpeed(); Sfx.click();
+        UI.notify(this.speed === 1 ? '⏩ Tiempo normal.' : `⏩ Tiempo acelerado x${this.speed}: todo pasa ${this.speed} veces más rápido (también los ataques).`);
+    },
+    renderSpeed() { const b = $('btn-speed'); if (b) { b.textContent = '⏩ x' + this.speed; b.classList.toggle('on', this.speed > 1); } },
+    fastStep() {
             State.ticks++;
             Core.Ops.tick();
             Core.Logistics.tick();
@@ -132,14 +156,10 @@ Core.Game = {
             Core.Finance.passiveIncome();
             Core.Shadow.tick();
             Core.Rivals.incomingTick();
-            if (State.ticks % 10 === 0) UI.refreshView();
+            if (State.ticks % (10 * this.speed) === 0) UI.refreshView();
             if (State.ticks % 600 === 0) Core.Assets.insuranceTick();
-            UI.updateHUD();
-        }, 100);
-
-        // Bucle lento: cada 3 segundos
-        setInterval(() => {
-            if (this.paused) return;
+    },
+    slowStep() {
             State.stats.playTime += 3;
             Core.Market.fluctuate();
             Core.Heat.tick();
@@ -163,8 +183,6 @@ Core.Game = {
             Core.Story.check();
             Core.News.flavor();
             this.weather();
-            Core.Save.save();
-        }, 3000);
     },
 
     weather() {
