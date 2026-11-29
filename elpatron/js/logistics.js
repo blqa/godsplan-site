@@ -2,7 +2,7 @@
    Logística (envíos, decomisos, automatización) y Flota
    ========================================================= */
 Core.Logistics = {
-    isBusy(uid) { return State.routes.some(r => r.vUid === uid); },
+    isBusy(uid) { return State.routes.some(r => r.vUid === uid) || State.fleet.some(v => v.uid === uid && (v.abroad || 0) > State.stats.playTime); },
     usable(v) { return Config.vehicles[v.type].cap > 0 && !v.parked && !this.isBusy(v.uid) && v.hp >= 20; },
     routeOpen(d) {
         const r = Config.routes[d];
@@ -20,6 +20,7 @@ Core.Logistics = {
         c *= Core.Family.mod('seizure');
         c *= Core.Saga.seize(d);
         c *= Core.WarX.corridor(d);
+        c *= Core.World.routeSeize(d);
         if (d >= 3 && ((State.golpes.buffs || {}).aduana || 0) > State.stats.playTime) c *= 0.7;
         if (d >= 2) c *= 1 - 0.3 * Core.War.escortFactor();
         return clamp(c, 0, 0.4);

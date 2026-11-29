@@ -177,6 +177,7 @@ Core.Saga = {
         const S = State.saga; if (!S) return 1;
         let m = 1;
         if (kind === 'prod' && k === 'weed' && S.flags.blight > State.stats.playTime) m *= 0.5;
+        if (kind === 'prod' && k === 'coke' && State.world && State.world.zones.andes) m *= 1.3;
         if (kind === 'price') { if (S.flags.dama === 'viva') m *= 1.08; if (S.laws.includes('titere')) m *= 1.1; }
         if (kind === 'heat') { if (S.laws.includes('seguridad')) m *= 0.85; if (S.flags.general) m *= 0.85; if (S.flags.polWar) m *= 1.2; }
         return m;

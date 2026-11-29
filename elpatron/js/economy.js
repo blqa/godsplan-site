@@ -235,11 +235,12 @@ Core.Market = {
         let p = Config.products[k].basePrice * State.market[k] / (1 + State.sat[k]) * Core.Mods.price(k) * r.mult;
         if (dist === 5 && k === 'fenta') p *= 3;
         p *= Core.Saga.routeMult(dist);
+        p *= Core.World.routePrice(dist);
         if (dist === 6 && k === 'heroin') p *= 3;
         return Math.floor(p);
     },
     // Tamaño de tu mercado: crece con cada plaza que controlas (más calles, más clientes)
-    size() { return 1 + 0.5 * Core.War.weight(); },
+    size() { return 1 + 0.5 * Core.War.weight() + Core.World.marketBonus(); },
     // Las rutas lejanas venden en otros mercados y saturan menos el local
     ROUTE_SAT: { 1: 1, 2: 0.8, 3: 0.5, 4: 0.3, 5: 0.15, 6: 0.15 },
     MAX_SAT: 2.5, // el precio nunca baja de ~30%

@@ -56,6 +56,7 @@ Core.fame = function () {
 Core.Unlocks = {
     isOpen(key) {
         if (key === 'mapa') return true;
+        if (key === 'mundo') return !!(State.world && State.world.open);
         if (State.mode === 'libre') return key !== 'story';
         return State.unlocked.includes(key);
     },

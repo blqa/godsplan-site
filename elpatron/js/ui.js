@@ -5,6 +5,7 @@
 const VIEWS = [
     { id: 'ops', icon: '🏭', name: 'PRODUCCIÓN', short: 'Producir' },
     { id: 'mapa', icon: '🗺️', name: 'MAPA', short: 'Mapa' },
+    { id: 'mundo', icon: '🌎', name: 'EL MUNDO', short: 'Mundo' },
     { id: 'story', icon: '📖', name: 'HISTORIA', short: 'Historia' },
     { id: 'war', icon: '⚔️', name: 'GUERRA', short: 'Guerra' },
     { id: 'rivals', icon: '🤝', name: 'RIVALES Y CONTACTOS', short: 'Rivales' },
@@ -117,6 +118,7 @@ const UI = {
         else if (id === 'war') Core.War.refresh(false);
         else if (id === 'story') Core.Story.render();
         else if (id === 'ending') Core.Legacy.render();
+        else if (id === 'mundo') Core.World.render();
         else if (id === 'ops' && State.ticks % 50 === 0) Core.Ops.render();
     },
 
