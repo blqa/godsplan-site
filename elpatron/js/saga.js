@@ -80,7 +80,7 @@ Core.Saga = {
         Core.HR.render();
     },
     // el que te vende en El Soplón: cualquier teniente que no sea Chuy
-    thief() { return State.lieutenants.find(l => !l.chuy) || null; },
+    thief() { const c = State.lieutenants.filter(l => !l.chuy); return c.find(l => l.role !== 'Logístico') || c[0] || null; },
     chuyTraitor() { const c = this.S().chuy; return c.state === 'traidor' || c.state === 'despedido' || (c.state !== 'leal' && c.trust < 45) || (c.state === 'activo' && !this.chuyLt()); },
     chuyPay() { return Math.round(Math.max(1000000, State.money.dirty * 0.05)); },
     chuyLoot() { return Math.floor(State.money.dirty * 0.2); },
@@ -433,10 +433,10 @@ Core.Saga = {
         const id = this.cur().id;
         // Bautizo de Fuego: los Zetaz atacan seguido para que haya qué rechazar
         if (id === 'bautizo' && !State.incoming.length && State.stats.playTime >= S.nextAttack) {
-            S.nextAttack = State.stats.playTime + 75;
+            S.nextAttack = State.stats.playTime + 120;
             const rid = Core.Rivals.randomAlive();
             const mine = State.territories.filter(t => t.owner === 'player' && t.id !== Config.baseId);
-            if (rid && mine.length) Core.Rivals.spawnAttack(rid, pick(mine).id);
+            if (rid && mine.length) Core.Rivals.spawnAttack(rid, pick(mine).id, 0.12 + Math.random() * 0.1);
         }
         if (id === 'congeladas') this.sancTick();
         if (id === 'eleccion') this.eleccion();

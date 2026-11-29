@@ -78,7 +78,7 @@ Core.Vendetta = {
     recover(v, pct) {
         const amt = Math.floor(v.loot * pct);
         if (amt > 0) State.money.dirty += amt;
-        if (v.kind === 'usura' && State.loan.debt > 0) { State.loan.debt *= 0.7; State.loan.anger = 0; State.loan.lastPenalty = now(); }
+        if (v.kind === 'usura' && State.loan.debt > 0) { State.loan.debt *= 0.7; State.loan.anger = 0; State.loan.lastPenalty = State.stats.playTime; }
         return amt;
     },
     close(v, outcome) {

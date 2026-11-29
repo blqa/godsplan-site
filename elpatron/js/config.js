@@ -134,19 +134,19 @@ const Config = {
     rivals: {
         halcones: {
             id: 'halcones', name: 'Los Zetaz', leader: 'La Dama', color: '#b46cff', hq: 24, startPower: 160,
-            aggression: 0.8, truceMult: 1.0, bossPower: 900,
+            aggression: 0.55, attackCd: 150, truceMult: 1.0, bossPower: 900,
             style: 'Sigilosos. Le pasan información a la policía y atacan tus plazas más débiles.',
             taunts: ['"Te veo, aunque tú no me veas."', '"Un halcón nunca ataca de frente, Patrón."', '"El Golfo de México es mío desde antes que nacieras."']
         },
         golfo: {
             id: 'golfo', name: 'Cártel del Gulfo', leader: 'El Verdugo', color: '#ff4d4d', hq: 5, startPower: 300,
-            aggression: 1.4, truceMult: 1.6, bossPower: 2200,
+            aggression: 1.4, attackCd: 90, truceMult: 1.6, bossPower: 2200,
             style: 'Agresivos. Atacan seguido, con todo, y asaltan tus cargamentos en ruta.',
             taunts: ['"Voy a colgar tu nombre en un puente."', '"Aquí no se negocia. Aquí se pelea."', '"Mis hombres no conocen el miedo."']
         },
         serrana: {
             id: 'serrana', name: 'Cártel de Sirnaloa', leader: 'Don Aurelio', color: '#ffae00', hq: 20, startPower: 280,
-            aggression: 0.6, truceMult: 0.5, bossPower: 4000,
+            aggression: 0.6, attackCd: 110, truceMult: 0.5, bossPower: 4000,
             style: 'La vieja guardia de la sierra de Sirnaloa. Dueños del Pacífico, inundan el mercado para tirar tus precios y prefieren negociar.',
             taunts: ['"Todo tiene un precio, muchacho. Hasta tú."', '"Cuarenta años en la capital. ¿Y tú quién eres?"', '"Los negocios se hacen en la mesa, no en la calle."']
         }

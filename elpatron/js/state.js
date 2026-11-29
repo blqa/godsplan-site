@@ -74,7 +74,7 @@ function newState() {
         contacts: { police: false, customs: false, union: false, lawyer: false },
         launderingLevels: ['street'],
         fronts: {},
-        loan: { debt: 0, dueAt: 0, anger: 0, lastPenalty: 0 },
+        loan: { debt: 0, dueAt: 0, anger: 0, lastPenalty: 0, late: false, peak: 0, start: 0, credit: { score: 35, onTime: 0, late: 0, forced: 0 } },
         techs: [],
         research: {},
         seenTips: [],

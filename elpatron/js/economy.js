@@ -396,44 +396,95 @@ Core.Finance = {
         else UI.notify('Monto inválido.', 'bad');
     },
 
-    /* ----- PRÉSTAMOS: Don Usura ----- */
-    creditLimit() { return Math.max(50000, Math.floor(State.respect * 0.25)); },
+    /* ----- PRÉSTAMOS: Don Usura -----
+       Todo corre en TIEMPO DE JUEGO (State.stats.playTime): a x10 el plazo, los intereses y los
+       castigos avanzan 10 veces más rápido, pero en la misma proporción (nada se descuadra).
+       Historial crediticio: pagar a tiempo sube tu nivel (más límite, menos interés);
+       atrasarte o que te cobren a la fuerza lo baja. */
+    LOAN_TERM: 600, LOAN_RATE: 0.001, PENALTY_GAP: 30,
+    CREDIT_LEVELS: [
+        { name: 'Moroso', icon: '🚫', min: 0, limit: 0.5, rate: 1.5, fee: 0.15 },
+        { name: 'Cliente nuevo', icon: '🙂', min: 25, limit: 1, rate: 1, fee: 0.10 },
+        { name: 'Cumplido', icon: '🤝', min: 50, limit: 1.6, rate: 0.85, fee: 0.08 },
+        { name: 'Preferente', icon: '⭐', min: 70, limit: 2.5, rate: 0.7, fee: 0.06 },
+        { name: 'Compadre de Don Usura', icon: '👑', min: 90, limit: 4, rate: 0.5, fee: 0.04 }
+    ],
+    loanNorm() {
+        const L = State.loan, t = State.stats.playTime;
+        // partidas viejas: el plazo estaba en hora real (milisegundos) → pasarlo a tiempo de juego
+        if (L.dueAt > 1e11) L.dueAt = L.debt > 0 ? t + Math.max(0, (L.dueAt - now()) / 1000) : 0;
+        if (L.lastPenalty > 1e11) L.lastPenalty = 0;
+        if (!L.credit) L.credit = { score: 35, onTime: 0, late: 0, forced: 0 };
+        return L;
+    },
+    credit() {
+        const C = this.loanNorm().credit;
+        let lvl = 0;
+        this.CREDIT_LEVELS.forEach((x, i) => { if (C.score >= x.min) lvl = i; });
+        return Object.assign({ lvl }, this.CREDIT_LEVELS[lvl]);
+    },
+    creditScore(d, why) {
+        const C = this.loanNorm().credit, before = this.credit().lvl;
+        C.score = clamp(C.score + d, 0, 100);
+        const after = this.credit();
+        if (after.lvl !== before) UI.notify(`${after.icon} Don Usura te ${after.lvl > before ? 'subió' : 'bajó'} a nivel "${after.name}"${why ? ' (' + why + ')' : ''}. Límite x${after.limit}, interés x${after.rate}.`, after.lvl > before ? 'event' : 'bad');
+    },
+    creditLimit() { return Math.max(50000, Math.floor(State.respect * 0.25 * this.credit().limit)); },
     borrow(frac) {
-        const L = State.loan;
+        const L = this.loanNorm(), cr = this.credit();
         const avail = this.creditLimit() - L.debt;
         if (L.anger > 0) return UI.notify('Don Usura no le presta a quien le debe.', 'bad');
         const amount = Math.floor(avail * frac);
         if (amount < 1000) return UI.notify('Ya llegaste a tu límite de crédito.', 'bad');
-        if (L.debt === 0) L.dueAt = now() + 10 * 60000;
-        L.debt += Math.floor(amount * 1.1); // 10% de comisión de apertura
+        if (L.debt === 0) { L.dueAt = State.stats.playTime + this.LOAN_TERM; L.late = false; L.peak = 0; L.start = State.stats.playTime; }
+        L.debt += Math.floor(amount * (1 + cr.fee));
+        L.peak = Math.max(L.peak || 0, L.debt);
         State.money.dirty += amount;
         Sfx.cash();
-        UI.notify(`Don Usura te prestó $${fmt(amount)}. Tienes ${fmtTime((L.dueAt - now()) / 1000)} para pagar.`, 'event');
+        UI.notify(`Don Usura te prestó $${fmt(amount)} (comisión ${Math.round(cr.fee * 100)}%). Tienes ${fmtTime(L.dueAt - State.stats.playTime)} de juego para pagar.`, 'event');
         this.renderLoan();
     },
     payLoan(frac) {
-        const L = State.loan;
+        const L = this.loanNorm();
         if (L.debt <= 0) return;
         const amount = Math.min(Math.ceil(L.debt * frac), Math.floor(State.money.dirty));
         if (amount <= 0) return UI.notify('No tienes dinero sucio para pagar.', 'bad');
         State.money.dirty -= amount;
         L.debt -= amount;
         Sfx.coin();
-        if (L.debt <= 1) {
-            L.debt = 0; L.anger = 0; L.dueAt = 0;
-            State.stats.loansPaid++;
-            UI.notify('Deuda liquidada. Don Usura sonríe.', 'good');
-        }
+        if (L.debt <= 1) this.loanClosed(false);
         this.renderLoan();
     },
+    // la deuda quedó en cero: se califica cómo pagaste
+    loanClosed(forced) {
+        const L = State.loan, C = L.credit;
+        L.debt = 0; L.anger = 0; L.dueAt = 0;
+        if (forced) return;
+        State.stats.loansPaid++;
+        const held = State.stats.playTime - (L.start || 0);
+        if (!L.late && held < 60) {
+            this.creditScore(1);
+            UI.notify('Deuda liquidada. Don Usura no gana nada si le pagas al instante: para subir tu historial, usa el préstamo al menos 1 minuto.', 'good');
+        } else if (!L.late) {
+            C.onTime++;
+            // préstamos más grandes (comparados con tu límite) dan más historial
+            const size = clamp((L.peak || 0) / Math.max(1, this.creditLimit()), 0.2, 1);
+            this.creditScore(Math.round(4 + 6 * size), 'pagaste a tiempo');
+            UI.notify('Deuda liquidada a tiempo. Don Usura sonríe y apunta tu nombre en su libreta buena.', 'good');
+        } else {
+            UI.notify('Deuda liquidada... tarde. Don Usura no olvida.', 'good');
+        }
+    },
     loanTick() {
-        const L = State.loan;
+        const L = this.loanNorm(), t = State.stats.playTime;
         if (L.debt <= 0) return;
-        L.debt *= 1.001; // ~2% por minuto
-        if (now() < L.dueAt) return;
+        L.debt *= 1 + this.LOAN_RATE * this.credit().rate; // por cada 3 s de juego
+        L.peak = Math.max(L.peak || 0, L.debt);
+        if (t < L.dueAt) return;
+        if (!L.late) { L.late = true; L.credit.late++; this.creditScore(-18, 'te atrasaste'); }
         L.anger += 1;
-        if (now() - L.lastPenalty < 30000) return;
-        L.lastPenalty = now();
+        if (t - L.lastPenalty < this.PENALTY_GAP) return;
+        L.lastPenalty = t;
         Sfx.alert();
         if (L.anger < 20) {
             UI.notify('Don Usura: "Se te acabó el plazo. No me hagas ir por ti."', 'bad');
@@ -441,34 +492,44 @@ Core.Finance = {
         } else if (L.anger < 40) {
             const lost = Math.ceil(State.army * 0.1);
             State.army -= lost;
+            this.creditScore(-3);
             UI.notify(`Los cobradores de Don Usura mataron a ${lost} de tus sicarios.`, 'bad');
             Core.Vendetta.add({ kind: 'usura', who: 'los cobradores de Don Usura', sev: 2, title: 'Don Usura mató a tu gente', desc: `Sus cobradores mataron a ${lost} de tus sicarios.` });
             Core.News.add('Aparecen cuerpos con mensaje: "Así pagan los que no pagan"', 'bad');
             Sfx.burst(3);
         } else if (L.anger < 60) {
             const v = State.fleet.find(x => !Core.Logistics.isBusy(x.uid));
+            this.creditScore(-3);
             if (v) { v.hp = 0; UI.notify(`Don Usura quemó tu ${Config.vehicles[v.type].name} "${v.name}".`, 'bad'); Sfx.explosion(); Core.Vendetta.add({ kind: 'usura', who: 'los cobradores de Don Usura', sev: 1, title: 'Don Usura quemó tu vehículo', desc: `Le prendieron fuego a "${v.name}".` }); }
         } else {
             const take = Math.min(Math.floor(State.money.dirty * 0.3), Math.floor(L.debt));
             State.money.dirty -= take; L.debt -= take;
             UI.notify(`Don Usura se cobró a la fuerza $${fmt(take)}.`, 'bad');
             Core.Vendetta.add({ kind: 'usura', who: 'los cobradores de Don Usura', sev: 2, loot: take, title: 'Don Usura te robó', desc: `Se llevó $${fmt(take)} de tu bodega.` });
-            if (L.debt <= 1) { L.debt = 0; L.anger = 0; L.dueAt = 0; }
+            if (L.debt <= 1) { L.credit.forced++; this.creditScore(-20, 'te cobró a la fuerza'); this.loanClosed(true); }
         }
         if (isVisible('finance')) this.renderLoan();
     },
     renderLoan() {
-        const L = State.loan;
-        const left = (L.dueAt - now()) / 1000;
+        const L = this.loanNorm(), cr = this.credit(), C = L.credit;
+        const left = L.dueAt - State.stats.playTime;
         const avail = Math.max(0, this.creditLimit() - L.debt);
-        const anger = L.anger > 0 ? `<div class="red tiny">😠 ENOJO: ${Math.min(100, Math.floor(L.anger))}% — cada 30 s castiga más fuerte</div>` : '';
+        const perMin = (Math.pow(1 + this.LOAN_RATE * cr.rate, 20) - 1) * 100;
+        const next = this.CREDIT_LEVELS[cr.lvl + 1];
+        const anger = L.anger > 0 ? `<div class="red tiny">😠 ENOJO: ${Math.min(100, Math.floor(L.anger))}% — cada ${this.PENALTY_GAP} s de juego castiga más fuerte</div>` : '';
         setHTML('loan-card', `
             <h3 class="red">🦈 DON USURA, PRESTAMISTA</h3>
-            <p class="tiny muted">Te presta dinero sucio al instante. 10% de comisión + ~2% de interés por minuto. Tienes 10 minutos para pagar... o te va a buscar.</p>
+            <p class="tiny muted">Te presta dinero sucio al instante. Comisión ${Math.round(cr.fee * 100)}% + ~${perMin.toFixed(1)}% de interés por minuto de juego. Tienes ${fmtTime(this.LOAN_TERM)} de juego para pagar (si aceleras el tiempo, el plazo corre igual de rápido que tu dinero).</p>
             <div class="row-between"><span>DEUDA</span><b class="${L.debt > 0 ? 'red' : 'green'}" style="font-family:var(--font-data); font-size:1.3rem;">$${fmt(L.debt)}</b></div>
             ${L.debt > 0 ? `<div class="row-between tiny"><span>Plazo</span><span class="${left < 60 ? 'red' : ''}">${left > 0 ? fmtTime(left) : 'VENCIDO'}</span></div>` : ''}
             ${anger}
             <div class="row-between tiny"><span>Crédito disponible</span><span>$${fmt(avail)}</span></div>
+            <div class="sg-box" style="margin:8px 0;">
+                <div class="row-between tiny"><span>📒 HISTORIAL</span><span class="gold">${cr.icon} ${cr.name}</span></div>
+                <div class="progress-line"><div class="progress-active" style="width:${C.score}%"></div></div>
+                <div class="tiny muted">Puntaje ${Math.round(C.score)}/100 · límite x${cr.limit} · interés x${cr.rate} · ✔ ${C.onTime} a tiempo · ⏰ ${C.late} atrasados · 💀 ${C.forced} cobrados a la fuerza</div>
+                <div class="tiny muted">${next ? `Siguiente nivel: ${next.icon} ${next.name} con ${next.min} puntos. Liquida antes del plazo para subir; atrasarte baja tu nivel.` : 'Nivel máximo: Don Usura te trata como de la familia.'}</div>
+            </div>
             <div class="btn-row">
                 <button class="action-btn btn-red" onclick="Core.Finance.borrow(0.25)">PEDIR 25%</button>
                 <button class="action-btn btn-red" onclick="Core.Finance.borrow(1)">PEDIR TODO</button>

@@ -5,10 +5,11 @@ Core.Heat = {
     add(amount) {
         amount *= Core.Mods.heat();
         State.heat = Math.min(State.heatCap, State.heat + amount);
-        if (State.heat > State.heatCap * 0.25 && State.automation.active && Math.random() < 0.02) {
-            State.automation.active = false;
+        const A = State.automation, t = State.stats.playTime;
+        if (State.heat > State.heatCap * 0.25 && A.active && t > (A.lastInspect || 0) + 180 && Math.random() < 0.02) {
+            A.lastInspect = t; A.pausedUntil = t + 30;
             Core.Logistics.updateAutoStatus();
-            UI.notify('Inspecciones en carretera: la automatización se detuvo.', 'bad');
+            UI.notify('🚓 Inspecciones en carretera: el auto-envío se pausa 30 s y luego sigue solo.', 'bad');
         }
         const parked = State.fleet.filter(x => x.hp > 0 && !Core.Logistics.isBusy(x.uid));
         if (State.heat > State.heatCap * 0.6 && Math.random() < 0.004 && parked.length) {

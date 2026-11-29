@@ -293,13 +293,14 @@ Core.Logistics = {
         smartRow.classList.toggle('hidden', tier < 2);
         $('auto-inputs').classList.toggle('hidden', tier === 2 && A.smart);
         $('btn-hire-operator').classList.toggle('hidden', tier === 2);
-        if (tier === 0 && A.active) A.active = false;
         setText('btn-auto-toggle', A.active ? '⏸ APAGAR AUTO-ENVÍO' : '▶ ACTIVAR AUTO-ENVÍO');
         $('btn-auto-toggle').className = 'action-btn ' + (A.active ? 'btn-red' : 'btn-green');
         const st = $('auto-status');
         if (st) {
             let txt = 'Estado: apagado';
-            if (A.active) txt = `Estado: ENCENDIDO · ${tier === 2 && A.smart ? 'lo más rentable' : Config.products[A.prod].name} por ruta ${Config.routes[tier === 1 ? Math.min(A.dist, 2) : A.dist].name.toLowerCase()}`;
+            if (A.active && tier === 0) txt = 'Estado: encendido, en espera (necesitas un operador de logística o más entregas)';
+            else if (A.active && (A.pausedUntil || 0) > State.stats.playTime) txt = `Estado: ⏸ PAUSADO por inspecciones (${Math.ceil(A.pausedUntil - State.stats.playTime)} s)`;
+            else if (A.active) txt = `Estado: ENCENDIDO · ${tier === 2 && A.smart ? 'lo más rentable' : Config.products[A.prod].name} por ruta ${Config.routes[tier === 1 ? Math.min(A.dist, 2) : A.dist].name.toLowerCase()}`;
             st.textContent = txt; st.style.color = A.active ? 'var(--success)' : '#666';
         }
         setText('inv-auto', tier === 0 ? '🔒' : (A.active ? '⚡ ON' : 'OFF'));
@@ -309,8 +310,9 @@ Core.Logistics = {
     autoRun() {
         const A = State.automation;
         if (!A.active || Core.Game.isFrozen()) return;
+        if ((A.pausedUntil || 0) > State.stats.playTime) return;
         const tier = this.autoTier();
-        if (tier === 0) { A.active = false; this.updateAutoStatus(); return; }
+        if (tier === 0) return; // se queda encendido y espera a que vuelvas a tener operador o entregas
         if (State.ticks % (tier === 2 ? 10 : 30) !== 0) return;
         const d = tier === 1 ? Math.min(A.dist, 2) : A.dist;
         if (!this.routeOpen(d)) return;

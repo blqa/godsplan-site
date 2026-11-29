@@ -1013,13 +1013,16 @@ Core.Rivals = {
             // ¿Ataca al jugador?
             if (this.inTruce(rid)) return;
             if (State.incoming.length >= 2) return;
+            // descanso entre ataques del mismo cártel (tiempo de juego, funciona igual a x10)
+            if (State.stats.playTime < (R.lastAttack || 0) + (C.attackCd || 90)) return;
+            if (State.incoming.some(i => i.rid === rid)) return;
             const targets = State.territories.filter(t => t.owner === 'player' && t.id !== Config.baseId && !State.incoming.some(i => i.target === t.id) && (t.graceUntil || 0) <= State.stats.playTime &&
                 Core.War.neighbors(t.id).some(n => State.territories[n].owner === rid));
             if (!targets.length) return;
             targets.sort((a, b) => Core.War.defenseOf(a.id) - Core.War.defenseOf(b.id));
             const target = rid === 'halcones' ? targets[0] : pick(targets); // Los Zetaz van por la más débil
             const ratio = R.power / Math.max(30, Core.War.defenseOf(target.id));
-            let chance = clamp(0.012 * C.aggression * ratio * (1 + 0.25 * (State.dynasty || 0)) * (1 + 0.5 * Core.War.defeatedCount()), 0, 0.15);
+            let chance = clamp(0.012 * C.aggression * Math.min(ratio, 3) * (1 + 0.25 * (State.dynasty || 0)) * (1 + 0.5 * Core.War.defeatedCount()), 0, 0.1);
             if (State.heat > State.heatCap * 0.5) chance *= 1.5;
             if (hasTech('war_3')) chance *= 0.8;
             if (Math.random() < chance) this.spawnAttack(rid, target.id);
@@ -1049,6 +1052,7 @@ Core.Rivals = {
         const power = Math.floor(R.power * (share || (0.15 + Math.random() * 0.2)) * Core.War.allyMult());
         const watch = [target].concat(Core.War.neighbors(target)).some(n => State.territories[n].owner === 'player' && State.territories[n].role === 'halcones');
         const time = 20 + (hasTech('war_3') ? 15 : 0) + (watch ? 15 : 0);
+        R.lastAttack = State.stats.playTime;
         State.incoming.push({ id: now(), rid, target, power, left: time, total: time });
         Sfx.alert();
         UI.setBadge('war', '!');
