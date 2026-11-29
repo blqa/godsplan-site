@@ -23,7 +23,7 @@ Core.Game = {
         $('btn-newgame').textContent = has ? 'NUEVA PARTIDA (BORRA LA ACTUAL)' : 'NUEVA PARTIDA';
         const hall = (Legacy.hall || []).slice(-4).reverse();
         setHTML('start-hall', hall.length ? '🏆 SALÓN DE LA FAMA<br>' + hall.map(h => `${h.emblem} <span style="color:${h.color}">${h.alias}</span> · ${h.cartel} · <span class="gold">${h.title}</span> (+${h.pts})${h.tags && h.tags.length ? `<br><span class="tiny muted">${h.tags.map(t => `<span style="white-space:nowrap">· ${t}</span>`).join(' ')}</span>` : ''}`).join('<br>') : '');
-        $('start-legacy').textContent = Legacy.points ? `👑 LEGADO: ${Legacy.points} puntos · ${Legacy.runs} retiro(s) · +${Legacy.points * 5}% a todo · Próxima: ${dynastyName(Legacy.runs)}, cárteles x${dynastyMult(Legacy.runs).toFixed(1)} más duros` : '';
+        $('start-legacy').textContent = Legacy.points ? `👑 LEGADO: ${Legacy.points} puntos · ${Legacy.runs} retiro(s) · +${Legacy.points * 5}% a todo · Próxima: ${dynastyName(Legacy.runs)}, cárteles x${dynastyMult(Legacy.runs).toFixed(1)} más duros${(Legacy.endings || []).length ? ` · finales ${(Legacy.endings || []).filter(e => e !== 'secreto').length}/6` : ''}${Legacy.crown ? ' · 👑 LEYENDA ABSOLUTA' : ''}${Legacy.seal101 ? ' · ✨ 101%' : ''}` : '';
         Core.Cloud.init();
         // al cargar un slot, la página se recarga y la partida arranca sola
         let auto = false; try { auto = sessionStorage.getItem('ep_autocontinue') === '1'; sessionStorage.removeItem('ep_autocontinue'); } catch (e) { }
@@ -185,6 +185,7 @@ Core.Game = {
             Core.WarX.tick();
             Core.Fortune.tick();
             Core.World.tick();
+            Core.Press.tick();
             Core.Vendetta.tick();
             Core.War.opsTick();
             Core.RnD.tick();

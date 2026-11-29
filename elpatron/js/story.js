@@ -337,10 +337,10 @@ Core.Legacy = {
         setText('end-land', `${lands} / ${Config.territories.length}`);
         setText('end-tech', `${State.techs.length} / ${Config.techs.length}`);
         setText('end-escape', `${Core.Escape.doneCount()} / ${Config.escape.missions.length}`);
-        setHTML('escape-wrap', (State.mode === 'story' && State.saga.ending === 'presidente' ? `<div class="op-card glow"><h3>🏛️ RUTA: EL PRESIDENTE</h3><p class="tiny">Elegiste quedarte. Necesitas: La Presidencia (Gabinete Sombra) ${State.shadow.presidencia ? '✔' : '✖'} · 32 estados ${Core.War.owned().length >= Config.territories.length ? '✔' : '✖'} · $500M limpios ${State.money.clean >= 500000000 ? '✔' : '✖'}</p></div>` : '') + Core.Escape.html());
+        setHTML('escape-wrap', Core.Finale.routeHTML() + Core.Escape.html());
         UI.setBadge('ending', null);
         $('btn-win').disabled = !Core.Saga.canWin();
-        $('btn-win').textContent = State.mode === 'story' && State.saga.ending === 'presidente' ? '🏛️ TOMAR LA PRESIDENCIA' : 'EJECUTAR PLAN DE ESCAPE';
+        { const e = State.mode === 'story' && State.saga.ending, E = e && e !== 'rey' && Config.endings[e]; $('btn-win').textContent = E ? `${E.icon} TERMINAR: ${E.name.toUpperCase()}` : 'EJECUTAR PLAN DE ESCAPE'; }
         setText('legacy-current', Legacy.points);
         setText('legacy-gain', '+' + this.pointsFor());
         setText('legacy-runs', Legacy.runs);
@@ -351,6 +351,7 @@ Core.Legacy = {
         if (this.alreadyRetired()) return this.retire(0, true);
         if (!Core.Saga.canWin()) return UI.notify('Aún no cumples todas las condiciones.', 'bad');
         if (State.mode === 'story' && State.saga.ending === 'presidente') return Core.Saga.presidente();
+        if (State.mode === 'story' && ['fantasma', 'emperador', 'testigo'].includes(State.saga.ending)) return Core.Finale.win(State.saga.ending);
         const pact = State.aguila.done ? Config.aguila.PACT_LEGACY : 0;
         const L = Core.Me.legend(), extreme = L.min !== undefined || L.max !== undefined ? 5 : 0;
         const kids = Core.Family.legacyBonus();
@@ -379,6 +380,7 @@ Core.Legacy = {
         }
         if (State.runId) Legacy.retired = Legacy.retired.concat([State.runId]).slice(-50);
         Core.Saga.beforeRetire();
+        Core.Finale.record(won, title);
         Legacy.hall = (Legacy.hall || []).concat([{ alias: Core.Me.alias(), cartel: Core.Me.cartel(), emblem: Core.Me.emblem(), color: Core.Me.color(), title: title || (won ? 'EL REY DE REYES' : 'RETIRO ANTICIPADO'), tags: Core.Saga.tags(), pts, mins: Math.floor(State.stats.playTime / 60) }]).slice(-8);
         Legacy.points += pts;
         Legacy.runs += 1;

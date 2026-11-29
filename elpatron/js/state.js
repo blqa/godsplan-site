@@ -29,7 +29,7 @@ const Legacy = (() => {
     try { return Object.assign({ points: 0, runs: 0, wins: 0, hall: [], retired: [] }, JSON.parse(localStorage.getItem(LEGACY_KEY) || '{}')); }
     catch (e) { return { points: 0, runs: 0, wins: 0, hall: [], retired: [] }; }
 })();
-const legacyMult = () => 1 + Legacy.points * 0.05;
+const legacyMult = () => (1 + Legacy.points * 0.05) * (Legacy.crown ? 1.15 : 1); // la Corona de Leyenda (100% de logros) da +15%
 /* Dinastías: cada retiro (y cada punto de Legado) hace a los enemigos más duros.
    Tu Legado multiplica tu economía; esto mantiene el reto en las partidas siguientes. */
 const dynastyMult = d => 1 + 0.5 * d + (d > 0 ? 0.02 * Legacy.points : 0);

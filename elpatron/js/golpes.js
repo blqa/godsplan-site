@@ -131,6 +131,7 @@ Core.Golpes = {
             const txt = g.reward(Core.Golpes.scale());
             G.done = (G.done || 0) + 1;
             if (g.once) G.once[g.id] = true;
+            if (A.intel && A.gear && L && L.role === g.role) State.stats.perfectGolpes = (State.stats.perfectGolpes || 0) + 1;
             Sfx.fanfare();
             Core.News.add(`Golpe espectacular: "${g.name}". Autoridades sin pistas`, 'bad', true);
             UI.modal(`${g.icon} GOLPE EXITOSO`, `${g.name}\n\n${txt}${loss}`, [{ text: 'LIMPIO', style: 'btn-gold', cb: () => { } }]);

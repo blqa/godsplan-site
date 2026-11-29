@@ -67,7 +67,7 @@ Core.Saga = {
     },
     // tiempo mínimo de juego por capítulo según el acto (para que no caigan varios en cadena)
     MIN_SECS: [0, 45, 90, 120, 150, 150, 150],
-    minLeft() { const c = this.cur(); return State.mode === 'story' ? Math.max(0, (this.MIN_SECS[c.act] || 0) - this.chapterSecs()) : 0; },
+    minLeft() { const c = this.cur(); return State.mode === 'story' && c.id !== 'eleccion' ? Math.max(0, (this.MIN_SECS[c.act] || 0) - this.chapterSecs()) : 0; },
     chapterSecs() { return Math.max(0, State.stats.playTime - (this.S().base.t || 0)); },
     stocksValue() { return Object.keys(State.stocks).reduce((s, k) => s + State.stocks[k].owned * State.stocks[k].price, 0); },
     politicsCost(m) { return Math.round(Math.max(10000000, State.money.clean * 0.05) * m); },
