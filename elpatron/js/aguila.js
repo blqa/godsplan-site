@@ -34,7 +34,7 @@ Core.Aguila = {
         if (!this.active()) return;
         // 1) las células venden
         let income = 0;
-        const order = ['tusi', 'tachas', 'fenta', 'heroin', 'coke', 'meth', 'weed'];
+        const order = ['azul', 'tusi', 'tachas', 'fenta', 'heroin', 'coke', 'meth', 'weed'];
         Config.aguila.cities.forEach(c => {
             if (!this.lvl(c.id)) return;
             let want = this.kgPerMin(c) / 20;

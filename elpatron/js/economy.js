@@ -25,6 +25,7 @@ Core.Mods = {
         if (hasTech('prod_master')) m *= 1.25;
         m *= Core.Family.mod('price');
         m *= Core.Saga.mod('price', k);
+        m *= 1 + (State.fortune || []).reduce((s, i) => s + FORTUNE[i].bonus, 0);
         return m;
     },
     heat() {
@@ -90,9 +91,14 @@ Core.Mods = {
 
 /* ---------- PRODUCCIÓN ---------- */
 Core.Ops = {
-    progress: { weed: 0, meth: 0, coke: 0, heroin: 0, fenta: 0, tachas: 0, tusi: 0, mobile: 0 },
+    progress: { weed: 0, meth: 0, coke: 0, heroin: 0, fenta: 0, tachas: 0, tusi: 0, azul: 0, mobile: 0 },
 
-    speed(k) { return (0.5 + State.ops[k] * 0.1) * Core.Mods.prod(k) * (State.labs[k] || 1); },
+    // escalones de producción: cada 5 laboratorios de una línea, toda la línea rinde x1.5
+    TIERS: ['Cocina', 'Laboratorio', 'Planta', 'Industria', 'Narcoimperio', 'Cártel Global'],
+    tier(k) { return Math.floor((State.labs[k] || 1) / 5); },
+    tierMult(k) { return Math.pow(1.5, this.tier(k)); },
+    tierName(k) { return this.TIERS[Math.min(this.TIERS.length - 1, this.tier(k))]; },
+    speed(k) { return (0.5 + State.ops[k] * 0.1) * Core.Mods.prod(k) * (State.labs[k] || 1) * this.tierMult(k); },
     rate(k) { return this.speed(k) / 10; }, // kg por segundo
     chemCost(k) {
         let c = Config.products[k].chems;
@@ -100,8 +106,8 @@ Core.Ops = {
         if (Core.HR.eff('Químico') > 0) c = Math.ceil(c / 2);
         return c;
     },
-    upgradeCost(k) { return Math.floor(State.ops[k] * 1500 * Config.products[k].mult * Math.pow(1.08, State.ops[k])); },
-    labCost(k) { const base = Config.products[k].unlock || 2000; return Math.floor(base * Math.pow(1.8, State.labs[k])); },
+    upgradeCost(k) { return Math.floor(State.ops[k] * 1500 * Config.products[k].mult * Math.pow(1.06, State.ops[k])); },
+    labCost(k) { const base = Config.products[k].unlock || 2000; return Math.floor(base * Math.pow(1.5, State.labs[k])); },
 
     render() {
         const grid = $('ops-grid');
@@ -120,6 +126,7 @@ Core.Ops = {
             <div class="op-card ${unlocked ? '' : 'locked'}">
                 <h3>${p.name.toUpperCase()} <span class="chip">$${fmt(p.basePrice)}/kg</span></h3>
                 <div class="status-row"><span>${unlocked ? 'NIVEL ' + State.ops[k] : 'BLOQUEADO'}</span><span class="gold">${unlocked ? 'Labs: ' + State.labs[k] : ''}</span></div>
+                ${unlocked ? `<div class="status-row tiny"><span>🏭 Escala: <b class="gold">${this.tierName(k)}</b> (x${this.tierMult(k).toFixed(2)})</span><span class="muted">${(this.tier(k) + 1) * 5 - (State.labs[k] || 1)} labs para el siguiente escalón</span></div>` : ''}
                 ${unlocked ? `<div class="status-row"><span>${this.rate(k).toFixed(2)} kg/s</span><span>${cc ? cc + ' L químicos/kg' : 'Sin químicos'}</span></div>` : ''}
                 <div class="progress-line"><div class="progress-active" id="prog-${k}"></div></div>
                 ${unlocked ? `
@@ -785,5 +792,31 @@ Core.RnD = {
         Sfx.click();
         UI.notify(`🔬 Investigando ${t.name}: lista en ${fmtTime(Math.ceil(total / this.speed()))}.`);
         this.render();
+    }
+};
+
+/* ---------- HITOS DE FORTUNA rumbo a los $10B ----------
+   Patrimonio = offshore + limpio. Cada hito da un bono permanente al precio de venta
+   (en esta partida) y sale en el periódico. */
+Core.Fortune = {
+    wealth() { return State.money.offshore + State.money.clean; },
+    tick() {
+        if (!State.fortune) State.fortune = [];
+        const w = this.wealth();
+        FORTUNE.forEach((f, i) => {
+            if (w < f.at || State.fortune.includes(i)) return;
+            State.fortune.push(i);
+            Sfx.fanfare();
+            Core.News.add(`Revista de negocios estima la fortuna de "${Core.Me.alias()}" en más de $${fmt(f.at)}`, 'bad', true);
+            UI.notify(`💎 HITO DE FORTUNA: ${f.name} ($${fmt(f.at)})${f.bonus ? ` · +${Math.round(f.bonus * 100)}% precio de venta permanente` : ' · ¡meta final alcanzada!'}`, 'event');
+        });
+    },
+    html() {
+        const w = this.wealth();
+        return `<div class="op-card" style="margin-top:12px;"><h3>💎 HITOS DE FORTUNA (offshore + limpio: $${fmt(w)})</h3>
+            ${FORTUNE.map((f, i) => { const ok = (State.fortune || []).includes(i); const pct = Math.min(100, w / f.at * 100);
+                return `<div class="status-row tiny"><span>${ok ? '✔' : '○'} ${f.name} · $${fmt(f.at)}</span><span class="${ok ? 'gold' : 'muted'}">${f.bonus ? '+' + Math.round(f.bonus * 100) + '% precio' : '🏁 meta final'}</span></div>
+                ${ok ? '' : `<div class="progress-line"><div class="progress-active" style="width:${pct}%"></div></div>`}`; }).join('')}
+            <p class="tiny muted">Para retirarte necesitas $10B en tu cuenta offshore. Los escalones de producción (cada 5 laboratorios, x1.5) y el Cristal Azul son el camino.</p></div>`;
     }
 };

@@ -2,7 +2,13 @@
    EL PATRÓN: LEGADO — datos del juego (configuración estática)
    Todo lo que es "balance" vive aquí para ajustarlo fácil.
    ========================================================= */
-const WIN_TARGET = 1000000000; // $1B en la cuenta offshore
+const WIN_TARGET = 10000000000; // $10B en la cuenta offshore (endgame)
+// Hitos de fortuna rumbo a los $10B (patrimonio offshore + limpio)
+const FORTUNE = [
+    { at: 1e8, name: 'Cien Millones', bonus: 0.03 }, { at: 5e8, name: 'Medio Billón', bonus: 0.04 },
+    { at: 1e9, name: 'Primer Billón', bonus: 0.05 }, { at: 2.5e9, name: 'Fortuna Forbes', bonus: 0.06 },
+    { at: 5e9, name: 'Imperio', bonus: 0.07 }, { at: 1e10, name: 'Diez Billones', bonus: 0 }
+];
 
 const Config = {
     ranks: [
@@ -13,7 +19,7 @@ const Config = {
         { id: 4, name: 'Rey de Reyes', req: 2000000000, color: '#ff3333' }
     ],
 
-    productKeys: ['weed', 'meth', 'coke', 'heroin', 'fenta', 'tachas', 'tusi'],
+    productKeys: ['weed', 'meth', 'coke', 'heroin', 'fenta', 'tachas', 'tusi', 'azul'],
     products: {
         weed: { id: 'weed', name: 'Mota', basePrice: 500, unlock: 0, chems: 0, mult: 1 },
         meth: { id: 'meth', name: 'Cristal', basePrice: 1200, unlock: 10000, chems: 1, mult: 1 },
@@ -22,7 +28,8 @@ const Config = {
         fenta: { id: 'fenta', name: 'Fenta', basePrice: 8000, unlock: 600000, chems: 5, mult: 5 },
         // productos de la historia: en Modo Historia se abren con un capítulo
         tachas: { id: 'tachas', name: 'Tachas', basePrice: 14000, unlock: 20000000, chems: 4, mult: 8, reqStory: 'seda' },
-        tusi: { id: 'tusi', name: 'Tusi', basePrice: 22000, unlock: 80000000, chems: 6, mult: 12, reqStory: 'rusa' }
+        tusi: { id: 'tusi', name: 'Tusi', basePrice: 22000, unlock: 80000000, chems: 6, mult: 12, reqStory: 'rusa' },
+        azul: { id: 'azul', name: 'Cristal Azul', basePrice: 45000, unlock: 500000000, chems: 8, mult: 30, reqStory: 'satelite' }
     },
 
     vehicles: [
