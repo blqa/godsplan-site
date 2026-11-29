@@ -316,7 +316,7 @@ Config.story = [
         id: 'lavado', act: 0, kind: 'trans', fame: 1,
         title: 'Dinero que Huele', goal: 'Lava $20,000',
         text: 'El dinero sucio no compra respeto: compra problemas.\nUna mujer de traje sastre te espera afuera de la notaría: la Licenciada Paloma. "Usted gana dinero, yo lo hago presentable. Cobro caro, pero nunca pierdo."\n\nVe a FINANZAS o abre un negocio fachada.',
-        progress: () => [State.stats.laundered, 20000], reward: { clean: 10000 }
+        progress: () => [Core.Saga.since('laundered'), 20000], reward: { clean: 10000 }
     },
     {
         id: 'red', act: 0, kind: 'trans', fame: 2,
@@ -332,9 +332,9 @@ Config.story = [
     },
     {
         id: 'malaracha', act: 0, kind: 'trans', fame: 3,
-        title: 'Mala Racha', goal: 'Abre tu laboratorio de Cristal',
+        title: 'Mala Racha', goal: 'Produce 150 kg de Cristal (abre el laboratorio si no lo tienes)',
         text: 'Una plaga se comió la cosecha. La mota sale a la mitad durante unos minutos.\nPaloma lo dice sin rodeos: "Un negocio con un solo producto no es negocio, es apuesta".\n\nAbre el laboratorio de Cristal en PRODUCCIÓN. Ya no vas a depender de la lluvia.',
-        progress: () => [State.ops.meth > 0 ? 1 : 0, 1], reward: { dirty: 30000 }
+        progress: () => [Core.Saga.since('made_meth'), 150], reward: { dirty: 30000 }
     },
     /* ---------- ACTO II: EL SURESTE ---------- */
     {
@@ -345,9 +345,9 @@ Config.story = [
     },
     {
         id: 'fachadas', act: 1, kind: 'trans', fame: 4,
-        title: 'Fachadas', goal: 'Ten 2 negocios fachada',
+        title: 'Fachadas', goal: 'Abre o mejora 2 negocios fachada en este capítulo',
         text: 'Una taquería. Un autolavado. Cada negocio honesto es una lavadora más.\nPaloma te consigue los permisos en una tarde: "Hacienda no puede auditar lo que no ve".',
-        progress: () => [Object.keys(State.fronts).length, 2], reward: { clean: 100000 }
+        progress: () => [Core.Saga.since('frontLv'), 2], reward: { clean: 100000 }
     },
     {
         id: 'bautizo', act: 1, kind: 'trans', fame: 5,
@@ -383,9 +383,9 @@ Config.story = [
     },
     {
         id: 'sierra', act: 2, kind: 'hito', fame: 7, decide: true,
-        title: 'Traición en la Sierra', goal: 'Controla 15 estados',
+        title: 'Traición en la Sierra', goal: 'Conquista 4 estados nuevos en este capítulo',
         text: 'El norte es grande y Chuy se la pasa en la sierra coordinando a tu gente.\nDemasiado tiempo lejos. Demasiada lana pasando por sus manos.\n\nAlguien de tu organización va a traicionarte. Lo que hayas hecho por Chuy hasta hoy decide de qué lado va a estar.',
-        progress: () => [Core.War.owned().length, 15], reward: { dirty: 4000000 }
+        progress: () => [Core.Saga.since('conquests'), 4], reward: { dirty: 4000000 }
     },
     {
         id: 'golfo', act: 2, kind: 'trans', fame: 7,
@@ -401,22 +401,22 @@ Config.story = [
     },
     {
         id: 'plata', act: 2, kind: 'trans', fame: 8, decide: true,
-        title: 'Plata o Plomo', goal: 'Junta $10M limpios (el general quiere ver tu cartera)',
+        title: 'Plata o Plomo', goal: 'Lava $10M nuevos (el general quiere ver tu cartera)',
         text: 'Un general de la zona militar te cita en un rancho. Trae tres camionetas y ninguna prisa.\n"Usted pone la plata. Yo pongo la paz. Y si no hay plata..." Se ríe. No termina la frase.\n\nJunta el dinero limpio para sentarte a negociar.',
-        progress: () => [State.money.clean, 10000000], reward: {}
+        progress: () => [Core.Saga.since('laundered'), 10000000], reward: {}
     },
     /* ---------- ACTO IV: LA CAPITAL Y EL PODER ---------- */
     {
         id: 'gabinete', act: 3, kind: 'trans', fame: 8,
-        title: 'El Gabinete', goal: 'Compra 3 mejoras del Gabinete Sombra',
+        title: 'El Gabinete', goal: 'Compra 3 mejoras nuevas del Gabinete Sombra',
         text: 'Ya no eres un narco: eres un poder.\nY el poder de verdad se ejerce desde la sombra, con jueces, fiscales y periodistas en tu nómina.',
-        progress: () => [Object.values(State.shadow).filter(Boolean).length, 3], reward: { clean: 20000000 }
+        progress: () => [Core.Saga.since('shadowN'), 3], reward: { clean: 20000000 }
     },
     {
         id: 'elecciones', act: 3, kind: 'trans', fame: 9, decide: true,
-        title: 'Elecciones', goal: 'Ten $30M limpios para la campaña',
+        title: 'Elecciones', goal: 'Lava $30M nuevos para la campaña',
         text: 'Hay elecciones para gobernador y los dos candidatos ya te mandaron recado.\nPaloma te deja un folder en el escritorio: "Un gobernador propio cambia las reglas. Pero los favores se cobran, y se cobran con intereses".',
-        progress: () => [State.money.clean, 30000000], reward: {}
+        progress: () => [Core.Saga.since('laundered'), 30000000], reward: {}
     },
     {
         id: 'escandalo', act: 3, kind: 'trans', fame: 9, decide: true,
@@ -432,9 +432,9 @@ Config.story = [
     },
     {
         id: 'presidente', act: 3, kind: 'hito', fame: 10, decide: true,
-        title: 'El Presidente', goal: 'Espera la llamada de Palacio Nacional (1 min)',
+        title: 'El Presidente', goal: 'Espera la llamada de Palacio Nacional (2 min)',
         text: 'Ya no queda ningún cártel en México. Y eso, para el gobierno, es un problema y una oportunidad.\nEl teléfono rojo va a sonar. Del otro lado está el Presidente de la República.\n\n(Desde aquí se abren EL ÁGUILA y RETIRO: el FBI ya empezó a buscarte.)',
-        progress: () => [Core.Saga.chapterSecs(), 60], reward: { clean: 30000000 }
+        progress: () => [Core.Saga.chapterSecs(), 120], reward: { clean: 30000000 }
     },
     {
         id: 'golpe', act: 3, kind: 'hito', fame: 10, decide: true,
@@ -452,27 +452,27 @@ Config.story = [
     },
     {
         id: 'cole', act: 4, kind: 'trans', fame: 10,
-        title: 'Agente Cole', goal: 'Ten 3 niveles de células en EE.UU.',
+        title: 'Agente Cole', goal: 'Sube 3 niveles nuevos de células en EE.UU.',
         text: 'En una conferencia en Washington, un agente de la DEA pone tu foto en la pantalla.\nSe llama Daniel Cole. Lleva doce años persiguiendo cárteles y nunca ha perdido a uno.\n\n"Lo vamos a encontrar. No importa cuánto tarde."',
-        progress: () => [Core.Aguila.totalLevels(), 3], reward: { clean: 40000000 }
+        progress: () => [Core.Saga.since('cellsN'), 3], reward: { clean: 40000000 }
     },
     {
         id: 'redada', act: 4, kind: 'hito', fame: 10, decide: true,
-        title: 'La Redada', goal: 'Completa 2 misiones del Plan de Escape (RETIRO)',
+        title: 'La Redada', goal: 'Completa 2 misiones más del Plan de Escape (RETIRO)',
         text: 'Cole no espera. Sus hombres entran a una de tus casas de seguridad en Mérida, la casa donde empezó todo.\n\nEl Plan de Escape ya no es un lujo, es supervivencia. Completa dos misiones antes de que te cierre todas las salidas.',
-        progress: () => [Core.Escape.doneCount(), 2], reward: { clean: 50000000 }
+        progress: () => [Core.Escape.doneCount() >= 5 ? 2 : Core.Saga.since('escapeN'), 2], reward: { clean: 50000000 }
     },
     {
         id: 'wallstreet', act: 4, kind: 'trans', fame: 10,
-        title: 'Wall Street', goal: 'Ten $50M en acciones',
+        title: 'Wall Street', goal: 'Invierte $50M nuevos en acciones',
         text: 'Paloma tiene un plan: "Si tu dinero es dueño de empresas legales, Cole tiene que pelear contra abogados, no contra sicarios".\n\nCompra acciones en WALL STREET.',
-        progress: () => [Core.Saga.stocksValue(), 50000000], reward: { clean: 30000000 }
+        progress: () => [Core.Saga.since('stocksValue'), 50000000], reward: { clean: 30000000 }
     },
     {
         id: 'pacto', act: 4, kind: 'hito', fame: 10, decide: true,
-        title: 'El Pacto', goal: 'Junta 40 de influencia en Washington (EL ÁGUILA)',
+        title: 'El Pacto', goal: 'Gana 30 de influencia nueva en Washington (EL ÁGUILA)',
         text: 'Un senador te manda un mensaje por tres intermediarios: Washington está dispuesto a sentarse a hablar.\nCole se entera y se pone furioso.\n\nCompra influencia en EL ÁGUILA. Cuando tengas suficiente, vas a decidir si firmas con el Águila o rompes con ella.',
-        progress: () => [State.aguila.influence, 40], reward: {}
+        progress: () => [Core.Saga.since('influence'), 30], reward: {}
     },
     {
         id: 'muro', act: 4, kind: 'trans', fame: 10,
@@ -496,9 +496,9 @@ Config.story = [
     },
     {
         id: 'isla', act: 5, kind: 'trans', fame: 10,
-        title: 'La Isla', goal: 'Ten 2 Islas Privadas (ESTILO DE VIDA)',
+        title: 'La Isla', goal: 'Compra 2 Islas Privadas nuevas (ESTILO DE VIDA)',
         text: 'Un imperio global necesita una fortaleza que no esté en ningún mapa.\nCompra dos islas privadas: una para vivir y otra para despistar.\n\nCon tu fortaleza, el FBI te encuentra más lento.',
-        progress: () => [State.investments.island, 2], reward: { clean: 60000000 }
+        progress: () => [Core.Saga.since('islands'), 2], reward: { clean: 60000000 }
     },
     {
         id: 'guerrafria', act: 5, kind: 'trans', fame: 10,
@@ -509,9 +509,10 @@ Config.story = [
     },
     {
         id: 'satelite', act: 5, kind: 'trans', fame: 10,
-        title: 'Tu Propio Satélite', goal: 'Investiga las 16 tecnologías (I+D)',
+        title: 'Tu Propio Satélite', goal: 'Lanza tu satélite (con todo el árbol de I+D sale casi seguro)',
         text: 'Tus ingenieros ya no hacen laboratorios: diseñan satélites para ver los barcos de la DEA antes de que salgan del puerto.\n\nTermina todo el árbol de I+D. Con el satélite, tus cargamentos se decomisan menos.',
-        progress: () => [State.techs.length, Config.techs.length], reward: { clean: 100000000 }
+        op: { name: 'Lanzar el satélite', icon: '🛰️', cur: 'clean', cost: 150000000, secs: 180, chance: () => State.techs.length >= Config.techs.length ? 0.9 : 0.35, times: 1, fail: { heat: 10 } },
+        progress: () => [Core.Saga.opCount('satelite'), 1], reward: { clean: 100000000 }
     },
     {
         id: 'congeladas', act: 5, kind: 'hito', fame: 10,
@@ -522,9 +523,9 @@ Config.story = [
     /* ---------- ACTO VII: EL FINAL ---------- */
     {
         id: 'trato', act: 6, kind: 'trans', fame: 10, decide: true,
-        title: 'El Último Trato', goal: 'Ten $300M en tu cuenta offshore',
+        title: 'El Último Trato', goal: 'Manda $300M nuevos a tu cuenta offshore',
         text: 'Todo está a punto de terminar y todos lo saben.\nLos que te deben algo vienen a cobrarse... o a ofrecerte una última salida.\n\nJunta tu fortuna offshore: alguien te va a buscar con un trato.',
-        progress: () => [State.money.offshore, 300000000], reward: {}
+        progress: () => [Core.Saga.since('offshoreIn'), 300000000], reward: {}
     },
     {
         id: 'colefinal', act: 6, kind: 'hito', fame: 10,

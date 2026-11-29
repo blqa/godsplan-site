@@ -156,7 +156,7 @@ Core.Ops = {
                     if (State.inv.chems < cost) { this.progress[k] = 99; break; }
                     State.inv.chems -= cost;
                 }
-                State.inv[k]++;
+                State.inv[k]++; State.stats['made_' + k] = (State.stats['made_' + k] || 0) + 1;
                 this.progress[k] -= 100;
             }
             const bar = $(`prog-${k}`);
@@ -382,13 +382,13 @@ Core.Finance = {
     },
     deposit() {
         const val = parseInt($('inp-offshore').value);
-        if (val > 0 && State.money.clean >= val) { State.money.clean -= val; State.money.offshore += val; $('inp-offshore').value = ''; Sfx.coin(); }
+        if (val > 0 && State.money.clean >= val) { State.money.clean -= val; State.money.offshore += val; State.stats.offshoreIn = (State.stats.offshoreIn || 0) + val; $('inp-offshore').value = ''; Sfx.coin(); }
         else UI.notify('Monto inválido.', 'bad');
     },
     depositAll() {
         const val = Math.floor(State.money.clean);
         if (val <= 0) return;
-        State.money.clean -= val; State.money.offshore += val; Sfx.coin();
+        State.money.clean -= val; State.money.offshore += val; State.stats.offshoreIn = (State.stats.offshoreIn || 0) + val; Sfx.coin();
     },
     withdraw() {
         const val = parseInt($('inp-offshore').value);

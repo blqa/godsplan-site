@@ -96,6 +96,7 @@ Core.Story = {
         if (State.mode === 'libre' || !c || State.story.chapter >= Config.story.length - 1) return;
         const [v, max] = this.progress();
         if (v < max) return;
+        if (Core.Saga.minLeft() > 0) return; // cada capítulo dura un mínimo según el acto
         // hito con decisión: el capítulo no avanza hasta que decidas
         if (c.decide && !Core.Choices.decided(c.id)) {
             const ch = Core.Choices.forChapter(c.id);

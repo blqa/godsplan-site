@@ -45,8 +45,29 @@ Core.Saga = {
     flag(k) { return this.S().flags[k]; },
     favors() { return this.S().favors || 0; },
     opCount(id) { return this.S().ops[id] || 0; },
-    val(stat) { return stat === 'intl' ? (this.S().intl || 0) : (State.stats[stat] || 0); },
-    since(stat) { const b = this.S().base; return Math.max(0, this.val(stat) - (b[stat] !== undefined ? b[stat] : this.val(stat))); },
+    // valores que los capítulos miden como "progreso nuevo desde que empezó el capítulo"
+    VALS: {
+        intl: () => State.saga.intl || 0,
+        frontLv: () => Object.values(State.fronts).reduce((s, f) => s + (f.level || 1), 0),
+        shadowN: () => Object.values(State.shadow).filter(Boolean).length,
+        cellsN: () => Core.Aguila.totalLevels(),
+        escapeN: () => Core.Escape.doneCount(),
+        stocksValue: () => Core.Saga.stocksValue(),
+        influence: () => State.aguila.influence,
+        islands: () => State.investments.island || 0
+    },
+    val(stat) { return this.VALS[stat] ? this.VALS[stat]() : (State.stats[stat] || 0); },
+    // si el capítulo empezó antes de que existiera esta medida, se toma la base hoy (nunca se autocompleta)
+    since(stat) { const b = this.S().base; if (b[stat] === undefined) b[stat] = this.val(stat); return Math.max(0, this.val(stat) - b[stat]); },
+    snapshot() {
+        const b = { t: State.stats.playTime };
+        Object.keys(State.stats).forEach(k => { if (typeof State.stats[k] === 'number') b[k] = State.stats[k]; });
+        Object.keys(this.VALS).forEach(k => b[k] = this.val(k));
+        return b;
+    },
+    // tiempo mínimo de juego por capítulo según el acto (para que no caigan varios en cadena)
+    MIN_SECS: [0, 45, 90, 120, 150, 150, 150],
+    minLeft() { const c = this.cur(); return State.mode === 'story' ? Math.max(0, (this.MIN_SECS[c.act] || 0) - this.chapterSecs()) : 0; },
     chapterSecs() { return Math.max(0, State.stats.playTime - (this.S().base.t || 0)); },
     stocksValue() { return Object.keys(State.stocks).reduce((s, k) => s + State.stocks[k].owned * State.stocks[k].price, 0); },
     politicsCost(m) { return Math.round(Math.max(10000000, State.money.clean * 0.05) * m); },
@@ -56,7 +77,7 @@ Core.Saga = {
     /* ---------- al llegar a un capítulo ---------- */
     onStart(id) {
         const S = this.S();
-        S.base = { t: State.stats.playTime, contractsDone: this.val('contractsDone'), defended: this.val('defended'), laundered: this.val('laundered'), intl: this.val('intl') };
+        S.base = this.snapshot();
         if (id === 'red') this.chuyJoin();
         if (id === 'malaracha') { S.flags.blight = State.stats.playTime + 240; Core.News.add('Plaga destruye cultivos en la península de Yucatán', 'bad'); }
         if (id === 'riviera') this.echo();
@@ -477,6 +498,8 @@ Core.Saga = {
         if (S.chuy.state === 'traidor' && !State.vendettas.some(x => x.saga === 'chuy')) h += `<div class="sg-box red">🐍 Chuy anda suelto y sabe todo. Si sigue vivo en La Elección, te va a entregar.<br><button class="action-btn btn-red" onclick="Core.Saga.huntChuy()">PONER PRECIO A SU CABEZA ($${fmt(this.bounty())} sucio)</button></div>`;
         if (c.act >= 6 && this.favors() >= 3 && !S.ending) h += `<p class="tiny gold" style="margin-top:8px;">🏛️ Ya tienes ${this.favors()} favores con el gobierno. ¿Y si no te escapas... y te quedas?</p>`;
         if (c.id === 'eleccion' && !S.ending) h += `<button class="action-btn btn-gold" onclick="Core.Saga.eleccion()">⚖️ ELEGIR MI FINAL</button>`;
+        const ml = this.minLeft();
+        if (ml > 0 && v >= max) h += `<p class="tiny gold" style="margin-top:8px;">⏳ Objetivo cumplido. La historia avanza en ${fmtTime(ml)}...</p>`;
         if (S.flags.blight > State.stats.playTime) h += `<p class="tiny red">🐛 Plaga: la mota produce a la mitad por ${fmtTime(S.flags.blight - State.stats.playTime)}.</p>`;
         return h;
     },
@@ -500,7 +523,7 @@ Core.Saga = {
         const id = OLD[old], idx = this.idx(id);
         m.story = { chapter: idx, id, v: 2 };
         const S = m.saga;
-        S.base = { t: (m.stats && m.stats.playTime) || 0, contractsDone: m.stats.contractsDone || 0, defended: m.stats.defended || 0, laundered: m.stats.laundered || 0, intl: 0 };
+        S.base = { t: (m.stats && m.stats.playTime) || 0 }; // el resto de la base se toma al primer cálculo
         if (m.me && m.me.choices) {
             const ch = m.me.choices;
             const ren = { '💸 EL PRIMER RATERO': '🐀 EL SOPLÓN', '🥀 LA DAMA SUPLICA': '🥀 LA DAMA' };
