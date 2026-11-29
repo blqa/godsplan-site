@@ -37,16 +37,18 @@ Core.War = {
     weight() { const n = this.owned().length; return n ? 1 + (n - 1) * 13 / (Config.territories.length - 1) : 0; }, // 1 estado = 1 plaza vieja, 32 = 14
     capacity() { return 200 + Math.round(this.weight() * 150) + this.owned().reduce((s, t) => s + t.up.fort * 75 + (t.role === 'cuartel' ? 100 : 0), 0); },
     room() { return Math.max(0, this.capacity() - this.totalTroops()); },
-    payrollCost() { return { dirty: this.totalSic() * this.U.sic.upkeep, clean: this.totalElite() * this.U.eli.upkeep }; },
+    payrollCost() { const m = Core.WarX.payrollMult(); return { dirty: Math.round(this.totalSic() * this.U.sic.upkeep * m), clean: Math.round(this.totalElite() * this.U.eli.upkeep * m) }; },
+    sicCost() { return Math.round(this.U.sic.cost * Core.WarX.recruitMult('sic')); },
+    eliCost() { return Math.round(this.U.eli.cost * Core.WarX.recruitMult('eli')); },
     weaponCost() { return Math.floor(5000 * Math.pow(1.5, State.weaponsLvl || 0)); },
 
     recruit(n) {
         const room = this.room();
-        if (n === 'max') n = Math.min(room, Math.floor(State.money.dirty / this.U.sic.cost));
+        if (n === 'max') n = Math.min(room, Math.floor(State.money.dirty / this.sicCost()));
         n = Math.min(n, room);
         if (room <= 0) return UI.notify('Tu cuartel está lleno. Conquista plazas o construye fortalezas para tener más espacio.', 'bad');
         if (n <= 0) return UI.notify('No te alcanza el dinero sucio.', 'bad');
-        if (!Core.pay('dirty', n * this.U.sic.cost)) return;
+        if (!Core.pay('dirty', n * this.sicCost())) return;
         State.army += n;
         Sfx.gun();
         UI.notify(`Reclutaste ${n} sicarios.`);
@@ -54,11 +56,11 @@ Core.War = {
     },
     recruitElite(n) {
         const room = this.room();
-        if (n === 'max') n = Math.min(room, Math.floor(State.money.clean / this.U.eli.cost));
+        if (n === 'max') n = Math.min(room, Math.floor(State.money.clean / this.eliCost()));
         n = Math.min(n, room);
         if (room <= 0) return UI.notify('Tu cuartel está lleno.', 'bad');
         if (n <= 0) return UI.notify('No te alcanza el dinero limpio.', 'bad');
-        if (!Core.pay('clean', n * this.U.eli.cost)) return;
+        if (!Core.pay('clean', n * this.eliCost())) return;
         State.elite += n;
         Sfx.burst(2);
         UI.notify(`${n} de Fuerzas Especiales se unieron.`);
@@ -324,6 +326,7 @@ Core.War = {
     battle(id) {
         if (this.battling) return UI.notify('Tu gente ya está peleando: espera el resultado.', 'bad');
         const p = this.planned(), T = Config.territories[id];
+        if (!Core.WarX.beginAttack(p)) return;
         const from = this.neighbors(id).filter(n => State.territories[n].owner === 'player').map(n => Config.territories[n])
             .sort((a, b) => Math.hypot(a.x - T.x, a.y - T.y) - Math.hypot(b.x - T.x, b.y - T.y))[0];
         if (!from) return this.doAttack(id);
@@ -392,6 +395,7 @@ Core.War = {
             Core.News.add(`Balacera en ${c.name}: un nuevo grupo toma el control de la plaza`, 'bad', true);
             setTimeout(() => Sfx.explosion(), 300);
             if (c.hq) Core.Rivals.defeat(prevOwner);
+            else Core.WarX.onConquest(id, prevOwner);
         } else {
             this.lastBattle = { id, won: false, sicLost, eliLost, at: performance.now() };
             UI.notify(`Ataque a ${c.name} fallido. ${lossTxt}`, 'bad');
@@ -593,6 +597,8 @@ Core.War = {
         setText('val-attack', fmt(this.attackPower()));
         setText('val-barracks', `${fmt(this.totalTroops())} / ${fmt(this.capacity())}`);
         setText('val-payroll', `$${fmt(c.dirty)} sucio + $${fmt(c.clean)} limpio por minuto`);
+        setHTML('warx-info', Core.WarX.html());
+        setText('val-siccost', '$' + fmt(this.sicCost())); setText('val-elicost', '$' + fmt(this.eliCost()));
         setHTML('org-payroll', this.cushionHTML());
         this.renderOps();
         setText('val-armypower', 'x' + State.armyPower.toFixed(1));
@@ -1110,7 +1116,8 @@ Core.Rivals = {
                 t.troops -= loss;
                 State.rivals[inc.rid].power = Math.max(30, State.rivals[inc.rid].power - inc.power * 0.25);
                 State.stats.defended++;
-                UI.notify(`¡Defendimos ${c.name}! Perdimos ${loss} hombres.`);
+                const dc = Core.WarX.onDefend(inc, t);
+                UI.notify(`¡Defendimos ${c.name}! Perdimos ${loss} hombres${dc ? ` y $${fmt(dc)} en funerales y reparaciones` : ''}. La plaza queda inestable un rato.`);
                 Core.News.add(`Repelen ataque de ${C.name} en ${c.name}`);
             }
         }

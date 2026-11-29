@@ -193,6 +193,7 @@ Core.LiveMap = {
                     <p class="lm-note">Mandas ${fmt(p.sic)} 🔫 + ${fmt(p.eli)} 🎖️ · ataque <b>${fmt(my)}</b> contra defensa <b class="red">${fmt(W.enemyDefense(id))}</b></p>
                     <div class="lm-odds"><span>Probabilidad de ganar</span><b class="${col}">${Math.round(ch * 100)}%</b></div>
                     <p class="lm-note">Si ganas: bajas ~${fmt(Math.round(p.sic * 0.1))} 🔫 · se quedan ~${fmt(Math.round(p.sic * 0.9 * keep))} a cuidarlo · 💰 botín ~$${fmt(W.lootOf(id))}<br>Si pierdes: bajas ~${fmt(Math.round(p.sic * 0.22))} 🔫 y tus tenientes se enojan.</p>
+                    <div class="tiny muted" style="margin:4px 0;">💸 Costo del ataque: $${fmt(Core.WarX.opCost(p))} sucio${Core.WarX.readyIn() > 0 ? ` · <span class="red">⏳ listos en ${fmtTime(Core.WarX.readyIn())}</span>` : ''}</div>
                     <div class="lm-btns"><button class="red big" onclick="Core.LiveMap.act(()=>{Core.War.selected=${id};Core.War.setForce(Core.War.forceFrac||1);Core.War.launchAttack()})" ${p.sic + p.eli < 5 || W.battling ? 'disabled' : ''}>⚔️ ATACAR ${c.hq ? '(FASE ' + W.siegePhase(id) + ')' : ''}</button></div>
                     ${ch < 0.6 ? '<p class="lm-note">💡 Con menos de 60% mejor junta más gente: recluta en Guerra o saca tropas de estados tranquilos.</p>' : ''}`;
             }

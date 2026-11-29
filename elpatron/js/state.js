@@ -87,6 +87,8 @@ function newState() {
         escape: { missions: {}, fbi: 0, nextOp: 0, started: false, alerted: false, bribes: 0 },
         achievements: [],
         story: { chapter: 0, id: 'kilos', v: 2 },
+        // fricción de guerra (warx.js)
+        warx: { recent: [], retal: [], nextAttackAt: 0, nextCuota: 0, lastCuota: 0 },
         // la saga: personajes, favores, operaciones y finales (saga.js)
         saga: {
             chuy: { trust: 60, state: 'none', low: false },
@@ -162,7 +164,7 @@ Core.Save = {
         // partidas de antes del runId: se identifican por personaje + dinastía (así no se cobran dos veces)
         if (!data.runId) merged.runId = 'old:' + ((data.me && data.me.alias) || '') + '|' + ((data.me && data.me.cartel) || '') + '|' + (data.dynasty || 0);
         ['money', 'inv', 'ops', 'opsStatus', 'labs', 'military', 'militaryBought', 'market', 'sat', 'contacts', 'loan', 'story',
-            'automation', 'luxuries', 'investments', 'shadow', 'timers', 'stats', 'aguila', 'research', 'siege', 'escape', 'golpes', 'family', 'saga'].forEach(k => {
+            'automation', 'luxuries', 'investments', 'shadow', 'timers', 'stats', 'aguila', 'research', 'siege', 'escape', 'golpes', 'family', 'saga', 'warx'].forEach(k => {
                 merged[k] = Object.assign(newState()[k], data[k] || {});
             });
         merged.stocks = Object.assign(newState().stocks, data.stocks || {});

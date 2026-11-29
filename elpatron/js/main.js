@@ -182,6 +182,7 @@ Core.Game = {
             Core.Family.tick();
             Core.Choices.tick();
             Core.Saga.tick();
+            Core.WarX.tick();
             Core.Vendetta.tick();
             Core.War.opsTick();
             Core.RnD.tick();

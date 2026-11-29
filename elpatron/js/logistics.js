@@ -19,6 +19,7 @@ Core.Logistics = {
         if (d >= 3 && Core.Aguila.borderOn()) c *= 1.6;
         c *= Core.Family.mod('seizure');
         c *= Core.Saga.seize(d);
+        c *= Core.WarX.corridor(d);
         if (d >= 2) c *= 1 - 0.3 * Core.War.escortFactor();
         return clamp(c, 0, 0.4);
     },
