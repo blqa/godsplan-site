@@ -6,6 +6,7 @@ Core.Logistics = {
     usable(v) { return Config.vehicles[v.type].cap > 0 && !v.parked && !this.isBusy(v.uid) && v.hp >= 20; },
     routeOpen(d) {
         const r = Config.routes[d];
+        if (Core.Saga.routeOpen(d)) return true;
         if (r.req && !State.shadow[r.req]) return false;
         if (r.rank && State.rank < r.rank) return false;
         return true;
@@ -17,6 +18,7 @@ Core.Logistics = {
         if (d === 4 && State.shadow.lobby_us) c *= 0.25;
         if (d >= 3 && Core.Aguila.borderOn()) c *= 1.6;
         c *= Core.Family.mod('seizure');
+        c *= Core.Saga.seize(d);
         if (d >= 2) c *= 1 - 0.3 * Core.War.escortFactor();
         return clamp(c, 0, 0.4);
     },
@@ -176,6 +178,7 @@ Core.Logistics = {
             }
             State.money.dirty += r.val;
             State.stats.delivered = (State.stats.delivered || 0) + 1;
+            Core.Saga.onDeliver(r);
             if (State.stats.delivered === this.AUTO_UNLOCK && this.autoTier() === 1) {
                 Sfx.fanfare();
                 UI.notify(`⚡ ¡${this.AUTO_UNLOCK} entregas! Desbloqueaste el AUTO-ENVÍO básico en Logística.`, 'event');
@@ -358,11 +361,13 @@ Core.Assets = {
         $('assets-grid').innerHTML = Config.vehicles.filter(v => v.id !== 0).map(v => {
             const lockedTech = v.reqTech && !hasTech(v.reqTech);
             const lockedMil = v.isMilitary && !State.shadow.kremlin_pact;
-            const locked = lockedTech || lockedMil;
+            const lockedStory = v.reqStory && !Core.Saga.done(v.reqStory) ? Config.story[Config.chapterIdx(v.reqStory)] : null;
+            const locked = lockedTech || lockedMil || lockedStory;
             return `<div class="op-card ${locked ? 'locked' : ''}">
                 <h3>${v.icon} ${v.name}</h3>
                 <div class="status-row"><span>${v.isMilitary ? (v.id === 6 ? 'Defensa +300' : 'Ataque +50') : `Cap ${v.cap} kg · Vel ${v.speed}`}</span><span class="gold">$${fmt(v.price)}</span></div>
-                ${locked ? `<div class="tiny red">🔒 ${lockedTech ? 'Requiere Ingeniería Naval (I+D)' : 'Requiere Pacto Kremlin'}</div>`
+                ${v.desc ? `<div class="tiny muted">${v.desc}</div>` : ''}
+                ${locked ? `<div class="tiny red">🔒 ${lockedStory ? `Se abre al terminar el capítulo "${lockedStory.title}"` : lockedTech ? 'Requiere Ingeniería Naval (I+D)' : 'Requiere Pacto Kremlin'}</div>`
                     : `<button class="action-btn" onclick="Core.Assets.buy(${v.id})">COMPRAR (SUCIO)</button>`}
             </div>`;
         }).join('');
@@ -370,7 +375,7 @@ Core.Assets = {
     },
     buy(type) {
         const v = Config.vehicles[type];
-        if ((v.reqTech && !hasTech(v.reqTech)) || (v.isMilitary && !State.shadow.kremlin_pact)) return;
+        if ((v.reqTech && !hasTech(v.reqTech)) || (v.isMilitary && !State.shadow.kremlin_pact) || (v.reqStory && !Core.Saga.done(v.reqStory))) return;
         if (!Core.pay('dirty', v.price)) return;
         if (v.isMilitary) {
             State.military[type]++;

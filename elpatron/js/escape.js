@@ -27,6 +27,7 @@ Core.Escape = {
         if (State.shadow.lobby_us) g *= 0.75;
         if (State.shadow.presidencia) g *= 0.8;
         if (State.aguila.done) g *= 0.5;
+        g *= Core.Saga.fbiMult();
         return g;
     },
 

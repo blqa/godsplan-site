@@ -16,6 +16,7 @@ Core.Mods = {
         if (State.contacts.union) m *= 1.1;
         m *= 1 + 0.2 * Core.HR.eff('Químico');
         if (k === 'weed' && State.weatherCurrent === 2) m *= 0.5;
+        m *= Core.Saga.mod('prod', k);
         return m;
     },
     price(k) {
@@ -23,6 +24,7 @@ Core.Mods = {
         if (k === 'meth' && hasTech('blue_meth')) m *= 1.3;
         if (hasTech('prod_master')) m *= 1.25;
         m *= Core.Family.mod('price');
+        m *= Core.Saga.mod('price', k);
         return m;
     },
     heat() {
@@ -34,6 +36,7 @@ Core.Mods = {
         if (State.shadow.fiscal) m *= 0.5;
         m *= Math.max(0.4, 1 - 0.15 * Core.HR.eff('Relacionista'));
         m *= Core.Family.mod('heat');
+        m *= Core.Saga.mod('heat');
         return Math.max(0.05, m);
     },
     launderFee() {
@@ -87,7 +90,7 @@ Core.Mods = {
 
 /* ---------- PRODUCCIÓN ---------- */
 Core.Ops = {
-    progress: { weed: 0, meth: 0, coke: 0, heroin: 0, fenta: 0, mobile: 0 },
+    progress: { weed: 0, meth: 0, coke: 0, heroin: 0, fenta: 0, tachas: 0, tusi: 0, mobile: 0 },
 
     speed(k) { return (0.5 + State.ops[k] * 0.1) * Core.Mods.prod(k) * (State.labs[k] || 1); },
     rate(k) { return this.speed(k) / 10; }, // kg por segundo
@@ -125,7 +128,7 @@ Core.Ops = {
                     <button class="action-btn btn-green" onclick="Core.Ops.buyLab('${k}')">+LAB $${fmt(this.labCost(k))}</button>
                 </div>
                 <label class="toggle-wrapper"><input type="checkbox" class="toggle-input" ${State.opsStatus[k] ? 'checked' : ''} onchange="Core.Ops.toggle('${k}')"> ACTIVO</label>`
-                    : `<button class="action-btn btn-locked" onclick="Core.Ops.unlock('${k}')">DESBLOQUEAR $${fmt(p.unlock)} SUCIO</button>`}
+                    : this.storyLock(k) ? `<div class="tiny red">🔒 Se abre al terminar el capítulo "${this.storyLock(k).title}"</div>` : `<button class="action-btn btn-locked" onclick="Core.Ops.unlock('${k}')">DESBLOQUEAR $${fmt(p.unlock)} SUCIO</button>`}
             </div>`;
         });
         if (hiddenCount > 0) html += `<div class="op-card locked"><h3>🔒 ${hiddenCount} PRODUCTOS MÁS</h3><p class="tiny muted">Desbloquea el siguiente producto para descubrir los demás.</p></div>`;
@@ -192,7 +195,10 @@ Core.Ops = {
         Sfx.coin();
         this.render();
     },
+    storyLock(k) { const r = Config.products[k].reqStory; return r && !Core.Saga.done(r) ? Config.story[Config.chapterIdx(r)] : null; },
     unlock(k) {
+        const lk = this.storyLock(k);
+        if (lk) return UI.notify(`🔒 ${Config.products[k].name} se abre al terminar el capítulo "${lk.title}".`, 'bad');
         if (!Core.pay('dirty', Config.products[k].unlock)) return;
         State.ops[k] = 1; State.labs[k] = 1;
         Sfx.levelup();
@@ -221,6 +227,7 @@ Core.Market = {
         const r = Config.routes[dist];
         let p = Config.products[k].basePrice * State.market[k] / (1 + State.sat[k]) * Core.Mods.price(k) * r.mult;
         if (dist === 5 && k === 'fenta') p *= 3;
+        p *= Core.Saga.routeMult(dist);
         if (dist === 6 && k === 'heroin') p *= 3;
         return Math.floor(p);
     },

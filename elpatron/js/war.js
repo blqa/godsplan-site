@@ -107,6 +107,7 @@ Core.War = {
     setRole(id, role) {
         const t = State.territories[id];
         if (t.owner !== 'player' || t.role === role) return;
+        if ((role === 'cuartel' || role === 'halcones') && !Core.Unlocks.isOpen('cuartel')) return UI.notify(`🔒 Cuarteles y Redes de halcones se abren en el capítulo ${Core.Unlocks.chapterFor('cuartel')} (después de Bautizo de Fuego).`, 'bad');
         if (role !== 'none' && !Core.pay('dirty', this.plazaCost(1))) return;
         t.role = role;
         const R = Config.plazaRoles[role];

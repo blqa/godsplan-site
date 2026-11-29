@@ -22,7 +22,7 @@ Core.Game = {
         }
         $('btn-newgame').textContent = has ? 'NUEVA PARTIDA (BORRA LA ACTUAL)' : 'NUEVA PARTIDA';
         const hall = (Legacy.hall || []).slice(-4).reverse();
-        setHTML('start-hall', hall.length ? '🏆 SALÓN DE LA FAMA<br>' + hall.map(h => `${h.emblem} <span style="color:${h.color}">${h.alias}</span> · ${h.cartel} · <span class="gold">${h.title}</span> (+${h.pts})`).join('<br>') : '');
+        setHTML('start-hall', hall.length ? '🏆 SALÓN DE LA FAMA<br>' + hall.map(h => `${h.emblem} <span style="color:${h.color}">${h.alias}</span> · ${h.cartel} · <span class="gold">${h.title}</span> (+${h.pts})${h.tags && h.tags.length ? `<br><span class="tiny muted">· ${h.tags.join(' · ')}</span>` : ''}`).join('<br>') : '');
         $('start-legacy').textContent = Legacy.points ? `👑 LEGADO: ${Legacy.points} puntos · ${Legacy.runs} retiro(s) · +${Legacy.points * 5}% a todo · Próxima: ${dynastyName(Legacy.runs)}, cárteles x${dynastyMult(Legacy.runs).toFixed(1)} más duros` : '';
         Core.Cloud.init();
         // al cargar un slot, la página se recarga y la partida arranca sola
@@ -55,6 +55,7 @@ Core.Game = {
         State = newState();
         State.mode = mode;
         State.me = me || { alias: 'El Patrón', cartel: 'Cártel del Sureste', emblem: '👑', color: '#c5a059', honor: 0, fear: false, choices: {} };
+        if (mode !== 'libre') Core.Saga.newRun();
         $('mode-screen').classList.add('hidden');
         $('start-screen').classList.add('hidden');
         Core.News.add(`Mérida, la ciudad más segura del país, amanece tranquila. Nadie ha oído hablar de "${State.me.alias}"... por ahora.`);
@@ -74,15 +75,24 @@ Core.Game = {
     showChapter(ch, header) {
         if (!ch) return;
         const idx = Config.story.indexOf(ch);
+        const A = Config.acts && Config.acts[ch.act];
+        this.typeIntro(header, `${A ? `ACTO ${A.n} · ${A.name}${ch.kind === 'hito' ? ' · 🎬' : ''}\n` : ''}CAPÍTULO ${idx + 1}: ${ch.title.toUpperCase()}\n\n${ch.text}\n\n🎯 Objetivo: ${ch.goal}`);
+    },
+    // cinemática corta al cerrar un acto; al terminar sigue con "then"
+    showCine(header, text, then) {
+        this.afterIntro = then || null;
+        this.typeIntro('🎬 ' + header, text);
+    },
+    typeIntro(header, text) {
         const scr = $('intro-screen');
+        if (scr.classList.contains('hidden')) this.wasPaused = this.paused;
         scr.classList.remove('hidden');
         setText('intro-chapter', header);
-        const full = Core.Me.fill(`CAPÍTULO ${idx + 1}: ${ch.title.toUpperCase()}\n\n${ch.text}\n\n🎯 Objetivo: ${ch.goal}`);
+        const full = Core.Me.fill(text);
         const el = $('intro-text');
         el.textContent = '';
         let i = 0;
         clearInterval(this.typing);
-        this.wasPaused = this.paused;
         this.paused = true;
         this.typing = setInterval(() => {
             el.textContent = full.slice(0, i += 2);
@@ -97,6 +107,7 @@ Core.Game = {
     },
     endIntro() {
         clearInterval(this.typing);
+        if (this.afterIntro) { const f = this.afterIntro; this.afterIntro = null; f(); return; }
         $('intro-screen').classList.add('hidden');
         this.paused = !!this.wasPaused;
         Core.Story.render();
@@ -170,6 +181,7 @@ Core.Game = {
             Core.Golpes.tick();
             Core.Family.tick();
             Core.Choices.tick();
+            Core.Saga.tick();
             Core.Vendetta.tick();
             Core.War.opsTick();
             Core.RnD.tick();

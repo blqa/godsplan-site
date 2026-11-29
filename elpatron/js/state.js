@@ -44,7 +44,7 @@ function newState() {
     Object.values(Config.rivals).forEach(r => rivals[r.id] = { power: Math.round(r.startPower * dm), truceUntil: 0, relation: 0, defeated: false });
     const shadow = {};
     Config.shadow.forEach(s => shadow[s.id] = false);
-    const zeroP = () => ({ weed: 0, meth: 0, coke: 0, heroin: 0, fenta: 0 });
+    const zeroP = () => ({ weed: 0, meth: 0, coke: 0, heroin: 0, fenta: 0, tachas: 0, tusi: 0 });
     return {
         version: 37,
         runId: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), // cada partida solo se puede retirar una vez
@@ -54,14 +54,14 @@ function newState() {
         money: { dirty: 1500 + Legacy.points * 10000, clean: 500, offshore: 0 },
         inv: Object.assign(zeroP(), { chems: 0 }),
         ops: Object.assign(zeroP(), { weed: 5, mobile: false }),
-        opsStatus: { weed: true, meth: true, coke: true, heroin: true, fenta: true, mobile: true },
+        opsStatus: { weed: true, meth: true, coke: true, heroin: true, fenta: true, tachas: true, tusi: true, mobile: true },
         labs: Object.assign(zeroP(), { weed: 1 }),
         autoChem: false,
         army: 0, elite: 0, armyPower: 1, weaponsLvl: 0,
         military: { 6: 0, 7: 0 }, militaryBought: { 6: 0, 7: 0 },
         respect: 0, rank: 0,
         heat: 0, heatCap: 100,
-        market: { weed: 1, meth: 1, coke: 1, heroin: 1, fenta: 1 },
+        market: { weed: 1, meth: 1, coke: 1, heroin: 1, fenta: 1, tachas: 1, tusi: 1 },
         sat: zeroP(),
         stocks: { chem: { owned: 0, price: 100 }, tran: { owned: 0, price: 250 }, safe: { owned: 0, price: 500 } },
         fleet: [{ uid: 1, type: 0, name: 'El Burro', hp: 100, km: 0, insured: false }, { uid: 2, type: 0, name: 'La Burra', hp: 100, km: 0, insured: false }],
@@ -86,7 +86,14 @@ function newState() {
         family: { spouse: null, kids: [], compadre: null, happy: 70, momReady: 0, baby: 0, nextEvent: 0 },
         escape: { missions: {}, fbi: 0, nextOp: 0, started: false, alerted: false, bribes: 0 },
         achievements: [],
-        story: { chapter: 0 },
+        story: { chapter: 0, id: 'kilos', v: 2 },
+        // la saga: personajes, favores, operaciones y finales (saga.js)
+        saga: {
+            chuy: { trust: 60, state: 'none', low: false },
+            favors: 0, favorList: [], laws: [], flags: {}, base: {}, ops: {}, op: null, pending: [],
+            banks: { sui: 0, cay: 0, dub: 0, hk: 0 }, frozen: 0, sanc: { ok: 0, n: 0, next: 0, target: null, hitAt: 0 },
+            intl: 0, villain: null, ending: null, nextAttack: 0
+        },
         contracts: [], contractsUnlocked: false,
         news: [],
         weatherCurrent: 0,
@@ -155,7 +162,7 @@ Core.Save = {
         // partidas de antes del runId: se identifican por personaje + dinastía (así no se cobran dos veces)
         if (!data.runId) merged.runId = 'old:' + ((data.me && data.me.alias) || '') + '|' + ((data.me && data.me.cartel) || '') + '|' + (data.dynasty || 0);
         ['money', 'inv', 'ops', 'opsStatus', 'labs', 'military', 'militaryBought', 'market', 'sat', 'contacts', 'loan', 'story',
-            'automation', 'luxuries', 'investments', 'shadow', 'timers', 'stats', 'aguila', 'research', 'siege', 'escape', 'golpes', 'family'].forEach(k => {
+            'automation', 'luxuries', 'investments', 'shadow', 'timers', 'stats', 'aguila', 'research', 'siege', 'escape', 'golpes', 'family', 'saga'].forEach(k => {
                 merged[k] = Object.assign(newState()[k], data[k] || {});
             });
         merged.stocks = Object.assign(newState().stocks, data.stocks || {});
@@ -181,6 +188,9 @@ Core.Save = {
             merged.story.chapter = Math.min(merged.story.chapter || 0, 3);
             merged.version = 33;
         }
+        // v38: la historia pasó de 11 a 38 capítulos. Cada capítulo viejo se vuelve su equivalente
+        // (los capítulos nuevos que quedaron atrás se dan por pasados).
+        Core.Saga.migrate(merged, data);
         // v35: modos de juego. Las partidas viejas pasan a Modo Historia y conservan
         // los menús donde ya tenían avances.
         if (!data.mode) {

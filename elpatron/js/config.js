@@ -13,13 +13,16 @@ const Config = {
         { id: 4, name: 'Rey de Reyes', req: 2000000000, color: '#ff3333' }
     ],
 
-    productKeys: ['weed', 'meth', 'coke', 'heroin', 'fenta'],
+    productKeys: ['weed', 'meth', 'coke', 'heroin', 'fenta', 'tachas', 'tusi'],
     products: {
         weed: { id: 'weed', name: 'Mota', basePrice: 500, unlock: 0, chems: 0, mult: 1 },
         meth: { id: 'meth', name: 'Cristal', basePrice: 1200, unlock: 10000, chems: 1, mult: 1 },
         coke: { id: 'coke', name: 'Coca', basePrice: 2500, unlock: 30000, chems: 2, mult: 3 },
         heroin: { id: 'heroin', name: 'Heroína', basePrice: 5000, unlock: 150000, chems: 3, mult: 3 },
-        fenta: { id: 'fenta', name: 'Fenta', basePrice: 8000, unlock: 600000, chems: 5, mult: 5 }
+        fenta: { id: 'fenta', name: 'Fenta', basePrice: 8000, unlock: 600000, chems: 5, mult: 5 },
+        // productos de la historia: en Modo Historia se abren con un capítulo
+        tachas: { id: 'tachas', name: 'Tachas', basePrice: 14000, unlock: 20000000, chems: 4, mult: 8, reqStory: 'seda' },
+        tusi: { id: 'tusi', name: 'Tusi', basePrice: 22000, unlock: 80000000, chems: 6, mult: 12, reqStory: 'rusa' }
     },
 
     vehicles: [
@@ -30,7 +33,11 @@ const Config = {
         { id: 4, name: 'Avioneta', icon: '✈️', cap: 600, speed: 8, price: 100000 },
         { id: 5, name: 'Semi-Sumergible', icon: '🚤', cap: 1500, speed: 5, price: 500000, reqTech: 'subs_1' },
         { id: 6, name: 'Tanque T-90', icon: '🪖', cap: 0, speed: 0, price: 1000000, power: 300, isMilitary: true },
-        { id: 7, name: 'MLRS', icon: '🚀', cap: 0, speed: 0, price: 5000000, power: 50, isMilitary: true }
+        { id: 7, name: 'MLRS', icon: '🚀', cap: 0, speed: 0, price: 5000000, power: 50, isMilitary: true },
+        // vehículos de la historia (reqStory = capítulo que hay que terminar)
+        { id: 8, name: 'Yate', icon: '🛥️', cap: 1200, speed: 7, price: 8000000, reqStory: 'dama', desc: 'Lujo en la superficie, cocaína en el casco.' },
+        { id: 9, name: 'Submarino', icon: '🐋', cap: 3000, speed: 5, price: 15000000, reqStory: 'tunel', desc: 'Pasa por debajo de todo.' },
+        { id: 10, name: 'Jet Privado', icon: '🛩️', cap: 2500, speed: 14, price: 40000000, reqStory: 'muro', desc: 'Para Europa y Asia, sin escalas.' }
     ],
     vehicleNames: ['La Bestia', 'El Fantasma', 'Rayo', 'La Jefa', 'El Toro', 'Chamuco', 'La Güera', 'Relámpago', 'El Viejo', 'Cucaracha',
         'La Sombra', 'Tornado', 'El Charro', 'La Chula', 'Diablito', 'El Lento', 'Perla Negra', 'El Abuelo', 'Corazón', 'La Loca',
@@ -228,16 +235,21 @@ const Config = {
 
 /* ===== DESBLOQUEOS DEL MODO HISTORIA =====
    número = capítulo (desde 0) en el que se abre cada menú o función */
-Config.unlocks = {
-    ops: 0, story: 0, logistics: 0, assets: 0,
-    finance: 1, news: 1, achievements: 1,
-    hr: 2, autosend: 2,
-    war: 3, rivals: 3, contracts: 3,
-    fronts: 4, rnd: 4, stocks: 4,
-    lifestyle: 5,
-    shadow: 8,
-    ending: 10, aguila: 10, golpes: 4, familia: 5, cuentas: 3
+// id del capítulo en el que se abre cada menú (se abre al LLEGAR a ese capítulo).
+// Config.unlocks (números) se calcula en saga.js a partir de esto.
+Config.unlockAt = {
+    ops: 'kilos', story: 'kilos', logistics: 'kilos', assets: 'kilos',
+    finance: 'lavado', news: 'lavado', achievements: 'lavado',
+    hr: 'red', autosend: 'red',
+    war: 'soplon', rivals: 'soplon', contracts: 'soplon', cuentas: 'soplon',
+    golpes: 'malaracha',
+    fronts: 'fachadas', rnd: 'fachadas', stocks: 'fachadas',
+    lifestyle: 'bautizo', familia: 'bautizo',
+    cuartel: 'puerto',
+    shadow: 'gabinete',
+    ending: 'presidente', aguila: 'presidente'
 };
+Config.unlocks = {};
 Config.plazaRoles = {
     none: { icon: '·', name: 'Sin rol', desc: '' },
     bastion: { icon: '🛡️', name: 'Bastión', desc: '+30% defensa aquí' },
@@ -245,7 +257,7 @@ Config.plazaRoles = {
     halcones: { icon: '👁️', name: 'Red de halcones', desc: 'avisa 15 s antes de ataques aquí y en vecinas' },
     cuartel: { icon: '🏚️', name: 'Cuartel', desc: '+100 espacio para tropas' }
 };
-Config.unlockNames = { autosend: 'Auto-envío', stocks: 'Wall Street', contracts: 'Encargos', golpes: 'Golpes', familia: 'Familia', cuentas: 'Ajuste de Cuentas' };
+Config.unlockNames = { cuartel: 'Cuarteles y Redes de halcones', autosend: 'Auto-envío', stocks: 'Wall Street', contracts: 'Encargos', golpes: 'Golpes', familia: 'Familia', cuentas: 'Ajuste de Cuentas' };
 
 /* ===== EL ÁGUILA: el gobierno de Estados Unidos (fin de juego) ===== */
 Config.aguila = {
@@ -275,64 +287,272 @@ Config.aguila = {
     PACT_LEGACY: 50
 };
 
-/* ===== HISTORIA: capítulos con objetivos y recompensas ===== */
+/* ===== HISTORIA: 7 actos, 38 capítulos (+ Acto VIII: Dinastías) =====
+   Cada capítulo tiene un id fijo (las partidas guardan el id, no solo el número).
+   kind: 'hito' = escena grande o decisión mayor · 'trans' = capítulo de transición.
+   fame: qué tan conocido eres (escala vieja 0-10, la usan eventos y encargos).
+   decide: al cumplir el objetivo sale una decisión (Config.choices con end: id).
+   op: operación especial que se lanza desde la pestaña HISTORIA. */
+Config.acts = [
+    { n: 'I', name: 'MÉRIDA', end: 'Mérida ya sabe tu nombre.\nTienes laboratorio, tenientes y un compadre que te cuida la espalda.\n\nPero al sur, en Cancún, La Dama cuenta dólares que deberían ser tuyos.' },
+    { n: 'II', name: 'EL SURESTE', end: 'El puerto de Veracruz es tuyo.\nLos Zetaz ya no existen, y lo que hiciste con La Dama se cuenta en todas las cantinas del Golfo.\n\nAl norte, El Verdugo afila los machetes.' },
+    { n: 'III', name: 'EL NORTE', end: 'Monterrey cayó. El Golfo es historia.\nAprendiste quién te es leal y quién no... y que la sangre siempre cobra intereses.\n\nAhora la guerra se pelea en oficinas con aire acondicionado.' },
+    { n: 'IV', name: 'LA CAPITAL Y EL PODER', end: 'Don Aurelio está muerto y la capital te pertenece.\nJueces, gobernadores y periodistas ya saben a quién llamarle.\n\nPero del otro lado de la frontera, alguien abrió un expediente con tu nombre.' },
+    { n: 'V', name: 'EL ÁGUILA', end: 'Washington ya no te ve como un narco mexicano.\nTe ve como un problema de seguridad nacional.\n\nY tú ya no piensas en estados. Piensas en continentes.' },
+    { n: 'VI', name: 'EL IMPERIO GLOBAL', end: 'Tu dinero duerme en cuatro países y tu mercancía cruza tres océanos.\nTe congelaron cuentas y no te detuvieron.\n\nSolo queda un hombre que te puede tumbar: el Agente Cole.' },
+    { n: 'VII', name: 'EL FINAL', end: '' },
+    { n: 'VIII', name: 'DINASTÍAS', end: '' }
+];
+
 Config.story = [
+    /* ---------- ACTO I: MÉRIDA ---------- */
     {
+        id: 'kilos', act: 0, kind: 'trans', fame: 0,
         title: 'Los Primeros Kilos', goal: 'Vende 30 kg de mercancía',
-        text: 'Mérida, 3:00 a.m.\nLa ciudad más tranquila del país. Aquí ningún cártel se ha atrevido a echar raíces.\nTienes una parcela, dos mulas y mucha hambre. Nadie conoce tu nombre... todavía.\n\nMueve tu primera carga y empieza a escribir tu leyenda.',
+        text: 'Mérida, 3:00 a.m.\nLa ciudad más tranquila del país. Aquí ningún cártel se ha atrevido a echar raíces.\nTienes una parcela, dos mulas y mucha hambre. Tu compadre Chuy sostiene la linterna mientras cargas: "Si esto sale bien, compadre, ya no vamos a volver a pedir fiado".\n\nNadie conoce tu nombre... todavía.',
         progress: () => [State.stats.kgSold, 30], reward: { dirty: 5000 }
     },
     {
+        id: 'lavado', act: 0, kind: 'trans', fame: 1,
         title: 'Dinero que Huele', goal: 'Lava $20,000',
-        text: 'El dinero sucio no compra respeto: compra problemas.\nNecesitas que tu fortuna parezca honrada.\n\nVe a FINANZAS o abre un negocio fachada.',
+        text: 'El dinero sucio no compra respeto: compra problemas.\nUna mujer de traje sastre te espera afuera de la notaría: la Licenciada Paloma. "Usted gana dinero, yo lo hago presentable. Cobro caro, pero nunca pierdo."\n\nVe a FINANZAS o abre un negocio fachada.',
         progress: () => [State.stats.laundered, 20000], reward: { clean: 10000 }
     },
     {
-        title: 'La Red', goal: 'Contrata 2 tenientes',
-        text: 'Un patrón no trabaja solo.\nNecesitas gente de confianza... aunque la confianza, en este negocio, siempre tiene precio.\n\nCuando tengas una red, la gente empezará a hablar de ti y llegarán los primeros clientes especiales (Encargos).',
-        progress: () => [State.lieutenants.length, 2], reward: { dirty: 25000 }
+        id: 'red', act: 0, kind: 'trans', fame: 2,
+        title: 'La Red', goal: 'Ten 3 tenientes (Chuy ya cuenta)',
+        text: 'Un patrón no trabaja solo.\nChuy se vuelve tu primer teniente: tu Comandante, el que conoce a todos en la colonia.\nTe falta más gente de confianza... aunque la confianza, en este negocio, siempre tiene precio.\n\nCuando tengas una red, la gente empezará a hablar de ti y llegarán los primeros clientes especiales (Encargos).',
+        progress: () => [State.lieutenants.length, 3], reward: { dirty: 25000 }
     },
     {
+        id: 'soplon', act: 0, kind: 'hito', fame: 3, decide: true,
+        title: 'El Soplón', goal: 'Cumple 2 encargos (alguien está pasando información)',
+        text: 'Las patrullas llegan siempre cinco minutos antes que tú.\nChuy está seguro: "Alguien de adentro está cantando, compadre".\n\nCumple encargos para ver por dónde se fuga la información. Cuando lo encuentres, todos van a estar viendo qué haces con él.',
+        progress: () => [Core.Saga.since('contractsDone'), 2], reward: { dirty: 40000 }
+    },
+    {
+        id: 'malaracha', act: 0, kind: 'trans', fame: 3,
+        title: 'Mala Racha', goal: 'Abre tu laboratorio de Cristal',
+        text: 'Una plaga se comió la cosecha. La mota sale a la mitad durante unos minutos.\nPaloma lo dice sin rodeos: "Un negocio con un solo producto no es negocio, es apuesta".\n\nAbre el laboratorio de Cristal en PRODUCCIÓN. Ya no vas a depender de la lluvia.',
+        progress: () => [State.ops.meth > 0 ? 1 : 0, 1], reward: { dirty: 30000 }
+    },
+    /* ---------- ACTO II: EL SURESTE ---------- */
+    {
+        id: 'riviera', act: 1, kind: 'trans', fame: 3,
         title: 'La Riviera', goal: 'Conquista Quintana Roo (Cancún)',
         text: 'Quintana Roo: Cancún, turistas, hoteles y dólares en efectivo.\nLos Zetaz lo controlan desde su puerto en Veracruz.\nLa Dama no sabe que vas por ella.\n\nArma a tu gente y cruza la península.',
         progress: () => [State.territories[31].owner === 'player' ? 1 : 0, 1], reward: { dirty: 100000 }
     },
     {
+        id: 'fachadas', act: 1, kind: 'trans', fame: 4,
         title: 'Fachadas', goal: 'Ten 2 negocios fachada',
-        text: 'Una taquería. Un autolavado. Cada negocio honesto es una lavadora más.\nHacienda no puede auditar lo que no ve.',
+        text: 'Una taquería. Un autolavado. Cada negocio honesto es una lavadora más.\nPaloma te consigue los permisos en una tarde: "Hacienda no puede auditar lo que no ve".',
         progress: () => [Object.keys(State.fronts).length, 2], reward: { clean: 100000 }
     },
     {
+        id: 'bautizo', act: 1, kind: 'trans', fame: 5,
+        title: 'Bautizo de Fuego', goal: 'Rechaza 3 ataques a tus plazas',
+        text: 'La Dama ya sabe quién le quitó Cancún, y te va a mandar a todos sus halcones.\nChuy organiza la defensa: "Que vengan, compadre. Aquí los esperamos".\n\nAguanta tres ataques. Cuando termines, podrás convertir tus plazas en Cuarteles y Redes de halcones.',
+        progress: () => [Core.Saga.since('defended'), 3], reward: { dirty: 250000 }
+    },
+    {
+        id: 'puerto', act: 1, kind: 'trans', fame: 5,
         title: 'La Guerra del Puerto', goal: 'Derrota a Los Zetaz (toma Veracruz)', boss: 'halcones',
         text: 'Veracruz es la fortaleza de La Dama.\nPara llegar a ella tendrás que quitarle todos sus estados del sureste y del centro... y luego entrar a su guarida.\n\nSi cae el puerto, caen Los Zetaz.',
         progress: () => [State.rivals.halcones.defeated ? 1 : 0, 1], reward: { dirty: 1000000 }
     },
     {
+        id: 'dama', act: 1, kind: 'hito', fame: 6, decide: true,
+        title: 'La Dama', goal: 'Decide qué hacer con La Dama',
+        text: 'La sacaron del búnker de Veracruz con el vestido roto y la mirada intacta.\n"Mátame si quieres. Pero viva te sirvo más: tengo policías, barcos y amigos en Madrid."\n\nChuy no dice nada. Todos esperan tu palabra.',
+        progress: () => [1, 1], reward: {}
+    },
+    /* ---------- ACTO III: EL NORTE ---------- */
+    {
+        id: 'frontera', act: 2, kind: 'trans', fame: 6,
         title: 'La Frontera', goal: 'Conquista Tamaulipas (Nuevo Laredo)',
         text: 'Nuevo Laredo es la aduana más transitada del continente.\nEl Verdugo la protege con sangre.',
         progress: () => [State.territories[6].owner === 'player' ? 1 : 0, 1], reward: { dirty: 2000000 }
     },
     {
+        id: 'tunel', act: 2, kind: 'trans', fame: 7,
+        title: 'El Narcotúnel', goal: 'Completa la operación "Cavar el túnel"',
+        text: 'Un ingeniero de minas de Zacatecas te enseña los planos: 800 metros bajo la frontera, con rieles, luz y ventilación.\n\nLanza la operación desde esta pestaña. Con el túnel, las rutas largas se decomisan menos y se abre el Submarino.',
+        op: { name: 'Cavar el túnel', icon: '🚇', cur: 'dirty', cost: 3000000, secs: 120, chance: () => 1, times: 1 },
+        progress: () => [Core.Saga.opCount('tunel'), 1], reward: { dirty: 3000000 }
+    },
+    {
+        id: 'sierra', act: 2, kind: 'hito', fame: 7, decide: true,
+        title: 'Traición en la Sierra', goal: 'Controla 15 estados',
+        text: 'El norte es grande y Chuy se la pasa en la sierra coordinando a tu gente.\nDemasiado tiempo lejos. Demasiada lana pasando por sus manos.\n\nAlguien de tu organización va a traicionarte. Lo que hayas hecho por Chuy hasta hoy decide de qué lado va a estar.',
+        progress: () => [Core.War.owned().length, 15], reward: { dirty: 4000000 }
+    },
+    {
+        id: 'golfo', act: 2, kind: 'trans', fame: 7,
         title: 'Golfo en Llamas', goal: 'Derrota al Cártel del Gulfo (toma Monterrey)', boss: 'golfo',
         text: 'El Verdugo no negocia. Solo entiende la fuerza.\nMonterrey, en Nuevo León, es su trono de acero.\n\nVe preparado: tanques, élite y todo lo que tengas.',
         progress: () => [State.rivals.golfo.defeated ? 1 : 0, 1], reward: { dirty: 10000000 }
     },
     {
+        id: 'hijo', act: 2, kind: 'hito', fame: 8, decide: true,
+        title: 'El Hijo del Verdugo', goal: 'Cierra la cuenta del Hijo del Verdugo (AJUSTE DE CUENTAS)',
+        text: 'En el funeral de El Verdugo, su hijo de 19 años juró frente a todos: "Voy a enterrar a ese desgraciado al lado de mi padre".\n\nYa te mandó su primer mensaje. Tienes una cuenta pendiente en AJUSTE DE CUENTAS: cázalo, dale un golpe ejemplar... o déjalo ir y vive con eso.',
+        progress: () => [Core.Saga.flag('hijo') ? 1 : 0, 1], reward: { dirty: 5000000 }
+    },
+    {
+        id: 'plata', act: 2, kind: 'trans', fame: 8, decide: true,
+        title: 'Plata o Plomo', goal: 'Junta $10M limpios (el general quiere ver tu cartera)',
+        text: 'Un general de la zona militar te cita en un rancho. Trae tres camionetas y ninguna prisa.\n"Usted pone la plata. Yo pongo la paz. Y si no hay plata..." Se ríe. No termina la frase.\n\nJunta el dinero limpio para sentarte a negociar.',
+        progress: () => [State.money.clean, 10000000], reward: {}
+    },
+    /* ---------- ACTO IV: LA CAPITAL Y EL PODER ---------- */
+    {
+        id: 'gabinete', act: 3, kind: 'trans', fame: 8,
         title: 'El Gabinete', goal: 'Compra 3 mejoras del Gabinete Sombra',
         text: 'Ya no eres un narco: eres un poder.\nY el poder de verdad se ejerce desde la sombra, con jueces, fiscales y periodistas en tu nómina.',
         progress: () => [Object.values(State.shadow).filter(Boolean).length, 3], reward: { clean: 20000000 }
     },
     {
+        id: 'elecciones', act: 3, kind: 'trans', fame: 9, decide: true,
+        title: 'Elecciones', goal: 'Ten $30M limpios para la campaña',
+        text: 'Hay elecciones para gobernador y los dos candidatos ya te mandaron recado.\nPaloma te deja un folder en el escritorio: "Un gobernador propio cambia las reglas. Pero los favores se cobran, y se cobran con intereses".',
+        progress: () => [State.money.clean, 30000000], reward: {}
+    },
+    {
+        id: 'escandalo', act: 3, kind: 'trans', fame: 9, decide: true,
+        title: 'Escándalo', goal: 'Lava $20M más mientras la prensa te sigue',
+        text: 'Se filtró una foto tuya con el candidato. Un periodista de investigación está armando la nota de su vida.\n\nSigue lavando como si nada. Cuando la nota esté por salir, vas a tener que decidir qué hacer con él.',
+        progress: () => [Core.Saga.since('laundered'), 20000000], reward: { clean: 10000000 }
+    },
+    {
+        id: 'patriarca', act: 3, kind: 'trans', fame: 9,
         title: 'El Último Patriarca', goal: 'Derrota al Cártel de Sirnaloa (toma CDMX)', boss: 'serrana',
         text: 'Don Aurelio bajó de la sierra hace cuarenta años y desde entonces manda en la capital.\nPresidentes van y vienen; él se queda.\n\nHasta hoy.',
         progress: () => [State.rivals.serrana.defeated ? 1 : 0, 1], reward: { dirty: 100000000 }
     },
     {
-        title: 'El Rey de Reyes', goal: 'Cumple el Plan de Retiro',
-        text: 'No queda nadie arriba de ti.\nSolo falta lo más difícil: desaparecer con todo... y que tu nombre viva para siempre.\n\nEl FBI ya te está cazando. Junta el dinero y completa las 5 misiones de tu Plan de Escape (menú RETIRO) antes de que te encuentren.\n\nY al norte alguien ya escribió tu nombre en una lista. El Águila te está mirando (menú EL ÁGUILA).',
-        progress: () => [Core.Legacy.goalsMet(), 4], reward: {}
+        id: 'presidente', act: 3, kind: 'hito', fame: 10, decide: true,
+        title: 'El Presidente', goal: 'Espera la llamada de Palacio Nacional (1 min)',
+        text: 'Ya no queda ningún cártel en México. Y eso, para el gobierno, es un problema y una oportunidad.\nEl teléfono rojo va a sonar. Del otro lado está el Presidente de la República.\n\n(Desde aquí se abren EL ÁGUILA y RETIRO: el FBI ya empezó a buscarte.)',
+        progress: () => [Core.Saga.chapterSecs(), 60], reward: { clean: 30000000 }
+    },
+    {
+        id: 'golpe', act: 3, kind: 'hito', fame: 10, decide: true,
+        title: 'Golpe de Estado', goal: 'Completa la operación "Tumbar al gobernador"',
+        text: 'El gobernador de Jalisco te juró lealtad y ahora negocia con la DEA a tus espaldas.\nPaloma tiene el expediente, Chuy tiene a la gente. Falta tu orden.\n\nLanza la operación. Si sale bien, tú decides quién se sienta en su silla.',
+        op: { name: 'Tumbar al gobernador', icon: '🏛️', cur: 'clean', cost: 25000000, secs: 120, chance: () => Math.min(0.95, 0.6 + 0.1 * Core.Saga.favors()), times: 1, fail: { heat: 30 } },
+        progress: () => [Core.Saga.opCount('golpe'), 1], reward: { clean: 25000000 }
+    },
+    /* ---------- ACTO V: EL ÁGUILA ---------- */
+    {
+        id: 'houston', act: 4, kind: 'trans', fame: 10,
+        title: 'Houston', goal: 'Abre tu célula de venta en Houston (EL ÁGUILA)',
+        text: 'Del otro lado del río, un kilo vale tres veces más.\nTus primos de Houston ya tienen bodega. Solo falta que pongas el dinero.',
+        progress: () => [Core.Aguila.lvl('hou') > 0 ? 1 : 0, 1], reward: { clean: 20000000 }
+    },
+    {
+        id: 'cole', act: 4, kind: 'trans', fame: 10,
+        title: 'Agente Cole', goal: 'Ten 3 niveles de células en EE.UU.',
+        text: 'En una conferencia en Washington, un agente de la DEA pone tu foto en la pantalla.\nSe llama Daniel Cole. Lleva doce años persiguiendo cárteles y nunca ha perdido a uno.\n\n"Lo vamos a encontrar. No importa cuánto tarde."',
+        progress: () => [Core.Aguila.totalLevels(), 3], reward: { clean: 40000000 }
+    },
+    {
+        id: 'redada', act: 4, kind: 'hito', fame: 10, decide: true,
+        title: 'La Redada', goal: 'Completa 2 misiones del Plan de Escape (RETIRO)',
+        text: 'Cole no espera. Sus hombres entran a una de tus casas de seguridad en Mérida, la casa donde empezó todo.\n\nEl Plan de Escape ya no es un lujo, es supervivencia. Completa dos misiones antes de que te cierre todas las salidas.',
+        progress: () => [Core.Escape.doneCount(), 2], reward: { clean: 50000000 }
+    },
+    {
+        id: 'wallstreet', act: 4, kind: 'trans', fame: 10,
+        title: 'Wall Street', goal: 'Ten $50M en acciones',
+        text: 'Paloma tiene un plan: "Si tu dinero es dueño de empresas legales, Cole tiene que pelear contra abogados, no contra sicarios".\n\nCompra acciones en WALL STREET.',
+        progress: () => [Core.Saga.stocksValue(), 50000000], reward: { clean: 30000000 }
+    },
+    {
+        id: 'pacto', act: 4, kind: 'hito', fame: 10, decide: true,
+        title: 'El Pacto', goal: 'Junta 40 de influencia en Washington (EL ÁGUILA)',
+        text: 'Un senador te manda un mensaje por tres intermediarios: Washington está dispuesto a sentarse a hablar.\nCole se entera y se pone furioso.\n\nCompra influencia en EL ÁGUILA. Cuando tengas suficiente, vas a decidir si firmas con el Águila o rompes con ella.',
+        progress: () => [State.aguila.influence, 40], reward: {}
+    },
+    {
+        id: 'muro', act: 4, kind: 'trans', fame: 10,
+        title: 'Cae el Muro', goal: 'Completa la operación "Corredor europeo"',
+        text: 'Ya no hay techo en América. Rotterdam, Amberes y Hamburgo te esperan.\n\nLanza la operación para abrir el corredor: después de esto la ruta a Europa queda abierta y puedes comprar el Jet Privado.',
+        op: { name: 'Corredor europeo', icon: '🌍', cur: 'clean', cost: 80000000, secs: 150, chance: () => 0.85, times: 1, fail: { heat: 20 } },
+        progress: () => [Core.Saga.opCount('muro'), 1], reward: { clean: 50000000 }
+    },
+    /* ---------- ACTO VI: EL IMPERIO GLOBAL (guerra de inteligencia) ---------- */
+    {
+        id: 'seda', act: 5, kind: 'trans', fame: 10,
+        title: 'Ruta de la Seda', goal: 'Entrega 3 cargamentos por rutas internacionales (Europa o Asia)',
+        text: 'Aquí nadie conquista estados: se compran puertos, aduanas y capitanes.\nCada cargamento que llega a Europa es información: qué puerto es seguro, quién cobra, quién canta.\n\nEntrega tres cargamentos internacionales. Con eso se abre Asia y las Tachas sintéticas.',
+        progress: () => [Core.Saga.since('intl'), 3], reward: { dirty: 150000000 }
+    },
+    {
+        id: 'rusa', act: 5, kind: 'trans', fame: 10, decide: true,
+        title: 'Mafia Rusa', goal: 'Escucha la oferta de la Bratva',
+        text: 'Un hombre llamado Volkov te espera en un yate en Marbella. Controla los puertos del Báltico.\n"Socios. Ustedes ponen el producto, nosotros los puertos. Y si alguien traiciona, el mar es muy grande."',
+        progress: () => [1, 1], reward: {}
+    },
+    {
+        id: 'isla', act: 5, kind: 'trans', fame: 10,
+        title: 'La Isla', goal: 'Ten 2 Islas Privadas (ESTILO DE VIDA)',
+        text: 'Un imperio global necesita una fortaleza que no esté en ningún mapa.\nCompra dos islas privadas: una para vivir y otra para despistar.\n\nCon tu fortaleza, el FBI te encuentra más lento.',
+        progress: () => [State.investments.island, 2], reward: { clean: 60000000 }
+    },
+    {
+        id: 'guerrafria', act: 5, kind: 'trans', fame: 10,
+        title: 'Guerra Fría', goal: 'Sabotea 3 rutas de cárteles internacionales',
+        text: 'Los colombianos, los calabreses y la Triada quieren tus rutas. No hay batallas: hay barcos que se hunden, capitanes que cambian de bando y contenedores que nunca llegan.\n\nLanza tres sabotajes. Cada uno puede fallar.',
+        op: { name: 'Sabotaje', icon: '🕵️', cur: 'dirty', cost: 40000000, secs: 90, chance: () => 0.7, times: 3, fail: { heat: 15 } },
+        progress: () => [Core.Saga.opCount('guerrafria'), 3], reward: { dirty: 200000000 }
+    },
+    {
+        id: 'satelite', act: 5, kind: 'trans', fame: 10,
+        title: 'Tu Propio Satélite', goal: 'Investiga las 16 tecnologías (I+D)',
+        text: 'Tus ingenieros ya no hacen laboratorios: diseñan satélites para ver los barcos de la DEA antes de que salgan del puerto.\n\nTermina todo el árbol de I+D. Con el satélite, tus cargamentos se decomisan menos.',
+        progress: () => [State.techs.length, Config.techs.length], reward: { clean: 100000000 }
+    },
+    {
+        id: 'congeladas', act: 5, kind: 'hito', fame: 10,
+        title: 'Cuentas Congeladas', goal: 'Resiste 3 sanciones con $200M repartidos en tus bancos',
+        text: 'El Tesoro de EE.UU. te puso en la Lista Negra. Cada banco donde tengas dinero puede amanecer congelado.\nPaloma reparte tu fortuna en cuatro países: Suiza, Caimán, Dubái y Hong Kong.\n\nMete al menos $200M en tus bancos (aquí abajo). Antes de cada sanción hay un aviso: mueve el dinero del banco amenazado. Si congelan más del 35%, esa sanción no cuenta.',
+        progress: () => [State.saga.sanc.ok, 3], reward: { clean: 100000000 }
+    },
+    /* ---------- ACTO VII: EL FINAL ---------- */
+    {
+        id: 'trato', act: 6, kind: 'trans', fame: 10, decide: true,
+        title: 'El Último Trato', goal: 'Ten $300M en tu cuenta offshore',
+        text: 'Todo está a punto de terminar y todos lo saben.\nLos que te deben algo vienen a cobrarse... o a ofrecerte una última salida.\n\nJunta tu fortuna offshore: alguien te va a buscar con un trato.',
+        progress: () => [State.money.offshore, 300000000], reward: {}
+    },
+    {
+        id: 'colefinal', act: 6, kind: 'hito', fame: 10,
+        title: 'Cole Frente a Frente', goal: 'Completa la operación "Emboscada a Cole"',
+        text: 'Cole viene en persona. Sabe dónde duermes, cómo se llaman tus hijos y a qué hora sale tu avión.\nPero tú también sabes cosas de él.\n\nEsta es la pelea final. Cada misión de escape completada, cada defensa en Washington y el pacto con el Águila suben tus probabilidades.',
+        op: { name: 'Emboscada a Cole', icon: '🎯', cur: 'clean', cost: 100000000, secs: 180, chance: () => Core.Saga.coleChance(), times: 1, fail: { fbi: 25, offshore: 0.05 } },
+        progress: () => [Core.Saga.opCount('colefinal'), 1], reward: { clean: 100000000 }
+    },
+    {
+        id: 'eleccion', act: 6, kind: 'hito', fame: 10,
+        title: 'La Elección', goal: 'Elige cómo termina tu historia',
+        text: 'Cole ya no es un problema. Ya nadie es un problema.\nSolo queda decidir qué vas a ser cuando esto termine.',
+        progress: () => [State.saga.ending ? 1 : 0, 1], reward: {}
+    },
+    {
+        id: 'final', act: 6, kind: 'hito', fame: 10,
+        get title() { return State.saga && State.saga.ending === 'presidente' ? 'El Presidente' : 'El Rey de Reyes'; },
+        get goal() { return State.saga && State.saga.ending === 'presidente' ? 'Ten La Presidencia (Gabinete Sombra), los 32 estados y $500M limpios' : 'Cumple el Plan de Retiro (menú RETIRO)'; },
+        get text() {
+            return State.saga && State.saga.ending === 'presidente'
+                ? 'No vas a esconderte. Vas a quedarte.\nLos favores que cobraste estos años se convierten en votos, y los votos en una banda presidencial.\n\nCompra La Presidencia en el Gabinete Sombra, controla el país entero y junta el dinero limpio de la campaña. Después ve a RETIRO.'
+                : 'No queda nadie arriba de ti.\nSolo falta lo más difícil: desaparecer con todo... y que tu nombre viva para siempre.\n\nJunta el dinero y completa las 5 misiones de tu Plan de Escape (menú RETIRO).';
+        },
+        progress: () => Core.Saga.finalProgress(), reward: {}
     }
 ];
+// Id de cada capítulo → su número
+Config.chapterIdx = id => Config.story.findIndex(c => c.id === id);
 
 /* ===== LOGROS (cada uno con su propia condición) ===== */
 const ownedCount = () => State.territories.filter(t => t.owner === 'player').length;

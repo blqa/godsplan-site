@@ -41,7 +41,7 @@ Core.News = {
    En Modo Historia es el capítulo actual. En Modo Libre se calcula con tus avances.
    Sirve para decidir qué eventos salen, cuántos encargos llegan, etc. */
 Core.fame = function () {
-    if (State.mode !== 'libre') return State.story.chapter;
+    if (State.mode !== 'libre') { const c = Config.story[State.story.chapter]; return c ? c.fame : 10; }
     const s = State.stats;
     let f = 0;
     if (s.kgSold >= 50) f++;
@@ -96,18 +96,31 @@ Core.Story = {
         if (State.mode === 'libre' || !c || State.story.chapter >= Config.story.length - 1) return;
         const [v, max] = this.progress();
         if (v < max) return;
+        // hito con decisión: el capítulo no avanza hasta que decidas
+        if (c.decide && !Core.Choices.decided(c.id)) {
+            const ch = Core.Choices.forChapter(c.id);
+            if (ch) { if (!Core.Choices.busy()) Core.Choices.show(ch); return; }
+        }
         // recompensa
         const r = c.reward || {};
         if (r.dirty) State.money.dirty += r.dirty;
         if (r.clean) State.money.clean += r.clean;
         State.story.chapter++;
         const next = this.current();
+        State.story.id = next.id;
+        Core.Saga.onStart(next.id);
         Sfx.fanfare();
         UI.setBadge('story', '!');
         const rewardTxt = [r.dirty ? `$${fmt(r.dirty)} sucios` : '', r.clean ? `$${fmt(r.clean)} limpios` : ''].filter(Boolean).join(' + ');
         const newly = Core.Unlocks.refresh(true);
         const unlockTxt = newly.length ? '\n🔓 Desbloqueaste: ' + newly.map(k => Core.Unlocks.nameOf(k)).join(', ') : '';
-        Core.Game.showChapter(next, `✔ CAPÍTULO ${State.story.chapter}: ${c.title.toUpperCase()} COMPLETADO${rewardTxt ? '\nRecompensa: ' + rewardTxt : ''}${unlockTxt}`);
+        const extra = Config.vehicles.filter(x => x.reqStory === c.id).map(x => `${x.icon} ${x.name}`)
+            .concat(Config.productKeys.filter(k => Config.products[k].reqStory === c.id).map(k => `💊 ${Config.products[k].name}`));
+        const extraTxt = extra.length ? `\n🆕 Nuevo en la tienda: ${extra.join(', ')}` : '';
+        const header = `✔ CAPÍTULO ${State.story.chapter}: ${c.title.toUpperCase()} COMPLETADO${rewardTxt ? '\nRecompensa: ' + rewardTxt : ''}${unlockTxt}${extraTxt}`;
+        const A = Config.acts[c.act];
+        if (next.act !== c.act && A && A.end) Core.Game.showCine(`FIN DEL ACTO ${A.n} · ${A.name}`, A.end, () => Core.Game.showChapter(next, header));
+        else Core.Game.showChapter(next, header);
         this.render();
     },
     render() {
@@ -120,25 +133,23 @@ Core.Story = {
         const c = this.current();
         const [v, max] = this.progress();
         const pct = Math.round(v / max * 100);
-        setHTML('mini-story', c ? `<b class="gold">Cap. ${State.story.chapter + 1}:</b> ${c.goal}<br><span class="muted">${max > 1 ? `${fmt(v)} / ${fmt(max)}` : (v ? 'Listo' : 'Pendiente')}</span>` : '');
+        setHTML('mini-story', c ? `<b class="gold">Cap. ${State.story.chapter + 1}/${Config.story.length}:</b> ${c.goal}<br><span class="muted">${max > 1 ? `${fmt(v)} / ${fmt(max)}` : (v ? 'Listo' : 'Pendiente')}</span>` : '');
         const bar = $('mini-story-bar'); if (bar) bar.style.width = pct + '%';
         if (!isVisible('story')) return;
         UI.setBadge('story', null);
         const r = c.reward || {};
-        $('story-current').innerHTML = `<div class="story-card">
-            <div class="sc-chapter">CAPÍTULO ${State.story.chapter + 1} DE ${Config.story.length}</div>
+        setHTML('story-current', `<div class="story-card">
+            <div class="sc-chapter">ACTO ${Core.Saga.actOf(c).n} · ${Core.Saga.actOf(c).name} · CAPÍTULO ${State.story.chapter + 1} DE ${Config.story.length} ${Core.Saga.kindTag(c)}</div>
             <div class="sc-title">${c.title}</div>
             <div class="sc-text">${Core.Me.fill(c.text).replace(/\n/g, '<br>')}</div>
             <div class="sc-goal">🎯 ${c.goal}</div>
             <div class="progress-line" style="margin:10px 0;"><div class="progress-active" style="width:${pct}%"></div></div>
-            <div class="row-between tiny"><span>${fmt(v)} / ${fmt(max)}</span><span class="gold">${r.dirty ? 'Recompensa: $' + fmt(r.dirty) + ' sucios' : r.clean ? 'Recompensa: $' + fmt(r.clean) + ' limpios' : 'Recompensa: tu leyenda'}</span></div>
+            <div class="row-between tiny"><span>${fmt(v)} / ${fmt(max)}</span><span class="gold">${r.dirty ? 'Recompensa: $' + fmt(r.dirty) + ' sucios' : r.clean ? 'Recompensa: $' + fmt(r.clean) + ' limpios' : c.decide ? 'Recompensa: una decisión' : 'Recompensa: tu leyenda'}</span></div>
             ${c.boss ? `<p class="tiny red" style="margin-top:10px;">👑 JEFE FINAL: ${Config.rivals[c.boss].leader} — ${Config.rivals[c.boss].name}</p>` : ''}
-        </div>`;
+            ${Core.Saga.cardHTML(c)}
+        </div>`);
         setHTML('story-choices', Core.Choices.html());
-        $('story-list').innerHTML = Config.story.map((s, i) => {
-            const st = i < State.story.chapter ? 'done' : i === State.story.chapter ? 'current' : 'locked';
-            return `<div class="story-item ${st}"><span class="si-num">${i + 1}</span><span>${st === 'locked' ? '???' : s.title}</span><span class="push-right tiny">${st === 'done' ? '✔' : st === 'current' ? '▶ EN CURSO' : '🔒'}</span></div>`;
-        }).join('');
+        setHTML('story-list', Core.Saga.listHTML());
     }
 };
 
@@ -323,9 +334,10 @@ Core.Legacy = {
         setText('end-land', `${lands} / ${Config.territories.length}`);
         setText('end-tech', `${State.techs.length} / ${Config.techs.length}`);
         setText('end-escape', `${Core.Escape.doneCount()} / ${Config.escape.missions.length}`);
-        setHTML('escape-wrap', Core.Escape.html());
+        setHTML('escape-wrap', (State.mode === 'story' && State.saga.ending === 'presidente' ? `<div class="op-card glow"><h3>🏛️ RUTA: EL PRESIDENTE</h3><p class="tiny">Elegiste quedarte. Necesitas: La Presidencia (Gabinete Sombra) ${State.shadow.presidencia ? '✔' : '✖'} · 32 estados ${Core.War.owned().length >= Config.territories.length ? '✔' : '✖'} · $500M limpios ${State.money.clean >= 500000000 ? '✔' : '✖'}</p></div>` : '') + Core.Escape.html());
         UI.setBadge('ending', null);
-        $('btn-win').disabled = this.goalsMet() < 4;
+        $('btn-win').disabled = !Core.Saga.canWin();
+        $('btn-win').textContent = State.mode === 'story' && State.saga.ending === 'presidente' ? '🏛️ TOMAR LA PRESIDENCIA' : 'EJECUTAR PLAN DE ESCAPE';
         setText('legacy-current', Legacy.points);
         setText('legacy-gain', '+' + this.pointsFor());
         setText('legacy-runs', Legacy.runs);
@@ -334,13 +346,14 @@ Core.Legacy = {
     alreadyRetired() { return !!(State.runId && (Legacy.retired || []).includes(State.runId)); },
     winGame() {
         if (this.alreadyRetired()) return this.retire(0, true);
-        if (this.goalsMet() < 4) return UI.notify('Aún no cumples todas las condiciones.', 'bad');
+        if (!Core.Saga.canWin()) return UI.notify('Aún no cumples todas las condiciones.', 'bad');
+        if (State.mode === 'story' && State.saga.ending === 'presidente') return Core.Saga.presidente();
         const pact = State.aguila.done ? Config.aguila.PACT_LEGACY : 0;
         const L = Core.Me.legend(), extreme = L.min !== undefined || L.max !== undefined ? 5 : 0;
         const kids = Core.Family.legacyBonus();
-        const pts = this.pointsFor() + 25 + pact + extreme + kids;
+        const pts = this.pointsFor() + 25 + pact + extreme + kids + Core.Saga.winBonus();
         Sfx.fanfare();
-        UI.modal('👑 EL REY DE REYES', `${Core.Me.alias()} desapareció con mil millones de dólares. ${Core.Me.cartel()} controla el país entero y ya no queda nadie que lo desafíe.\n\nTU LEYENDA: ${L.title}\n${L.text}${pact ? '\n\nY Washington firmó contigo: hasta el Águila te respeta.' : ''}${kids ? `\n\nTus ${State.family.kids.length} hijos llevan tu apellido (+${kids} Legado).` : ''}${extreme ? '\nLeyenda extrema: +5 Legado.' : ''}\n\nGanas ${pts} puntos de Legado.`, [
+        UI.modal('👑 EL REY DE REYES', `${Core.Me.alias()} desapareció con mil millones de dólares. ${Core.Me.cartel()} controla el país entero y ya no queda nadie que lo desafíe.\n\nTU LEYENDA: ${L.title}\n${L.text}${State.mode === 'story' ? '\n\n' + Core.Saga.reyText(L) : ''}${Core.Saga.winBonus() ? '\n\nDesafiaste al Águila y ganaste: +10 Legado.' : ''}${pact ? '\n\nY Washington firmó contigo: hasta el Águila te respeta.' : ''}${kids ? `\n\nTus ${State.family.kids.length} hijos llevan tu apellido (+${kids} Legado).` : ''}${extreme ? '\nLeyenda extrema: +5 Legado.' : ''}\n\nGanas ${pts} puntos de Legado.`, [
             { text: 'NUEVA DINASTÍA', style: 'btn-gold', cb: () => this.retire(pts, true, L.title) }
         ]);
     },
@@ -362,7 +375,8 @@ Core.Legacy = {
             return;
         }
         if (State.runId) Legacy.retired = Legacy.retired.concat([State.runId]).slice(-50);
-        Legacy.hall = (Legacy.hall || []).concat([{ alias: Core.Me.alias(), cartel: Core.Me.cartel(), emblem: Core.Me.emblem(), color: Core.Me.color(), title: won ? title || 'EL REY DE REYES' : 'RETIRO ANTICIPADO', pts, mins: Math.floor(State.stats.playTime / 60) }]).slice(-8);
+        Core.Saga.beforeRetire();
+        Legacy.hall = (Legacy.hall || []).concat([{ alias: Core.Me.alias(), cartel: Core.Me.cartel(), emblem: Core.Me.emblem(), color: Core.Me.color(), title: title || (won ? 'EL REY DE REYES' : 'RETIRO ANTICIPADO'), tags: Core.Saga.tags(), pts, mins: Math.floor(State.stats.playTime / 60) }]).slice(-8);
         Legacy.points += pts;
         Legacy.runs += 1;
         if (won) Legacy.wins += 1;
@@ -413,7 +427,7 @@ Core.Guide = {
         $('guide-content').innerHTML = `
         <p><button class="action-btn btn-gold" onclick="Core.Tips.reset()">💡 VOLVER A VER LAS VENTANAS DE AYUDA</button></p>
         <h2>0. Modos de juego</h2>
-        <p><strong>Modo Historia</strong>: empiezas con Producción, Logística y Flota, y cada capítulo te abre nuevos menús (Finanzas, Tenientes, Guerra, Fachadas...). <strong>Modo Libre</strong>: todo abierto desde el inicio y sin capítulos.</p>
+        <p><strong>Modo Historia</strong>: 38 capítulos en 7 actos (🎬 hitos con decisiones grandes y 🔧 capítulos de transición), con personajes que regresan: tu compadre Chuy, La Dama, el Hijo del Verdugo, la Lic. Paloma y el Agente Cole. Tus decisiones cambian el final: <strong>Rey de Reyes</strong>, <strong>El Presidente</strong> (si juntas 3 favores con el gobierno) o <strong>Traicionado</strong> (si Chuy te entrega). Empiezas con Producción, Logística y Flota, y cada capítulo te abre nuevos menús (Finanzas, Tenientes, Guerra, Fachadas...). <strong>Modo Libre</strong>: todo abierto desde el inicio y sin capítulos.</p>
         <h2>1. La meta</h2>
         <p>Retírate como <strong>EL REY DE REYES</strong>: junta <strong>$1B</strong> en tu cuenta offshore, controla los <strong>32 estados</strong> e investiga las <strong>16 tecnologías</strong>. La pestaña <strong>HISTORIA</strong> te guía capítulo por capítulo.</p>
         <h2>2. Dinero sucio y limpio</h2>

@@ -34,7 +34,7 @@ Core.Aguila = {
         if (!this.active()) return;
         // 1) las células venden
         let income = 0;
-        const order = ['fenta', 'heroin', 'coke', 'meth', 'weed'];
+        const order = ['tusi', 'tachas', 'fenta', 'heroin', 'coke', 'meth', 'weed'];
         Config.aguila.cities.forEach(c => {
             if (!this.lvl(c.id)) return;
             let want = this.kgPerMin(c) / 20;
@@ -43,7 +43,7 @@ Core.Aguila = {
                 const kg = Math.min(want, Math.floor(State.inv[k]));
                 if (kg <= 0) continue;
                 State.inv[k] -= kg; want -= kg;
-                income += kg * Config.products[k].basePrice * c.price * Core.Mods.price(k);
+                income += kg * Config.products[k].basePrice * c.price * Core.Mods.price(k) * Core.Saga.cellMult();
                 A.sold += kg;
             }
         });
