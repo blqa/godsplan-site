@@ -574,13 +574,13 @@ Core.Lifestyle = {
                 <h3>${i.icon} ${i.name}</h3>
                 <div class="status-row"><span>+$${fmt(i.income / 3)}/s limpio</span><span class="gold">Tienes ${State.investments[i.id] || 0}</span></div>
                 ${i.desc ? `<p class="tiny muted">${i.desc}</p>` : ''}
-                <button class="action-btn btn-green" onclick="Core.Lifestyle.buyProperty('${i.id}')">COMPRAR $${fmt(i.cost)} LIMPIO</button>
+                <div class="tiny muted" style="margin-top:6px">$${fmt(i.cost)} limpio c/u</div>${this.bulkBtns(`Core.Lifestyle.buyProperty('${i.id}'`, i.cost, 'btn-green')}
             </div>`).join('');
         $('luxury-grid').innerHTML = Config.luxuries.map(l => `
             <div class="op-card">
                 <h3>${l.icon} ${l.name}</h3>
                 <div class="status-row"><span>${l.desc} (acumulable)</span><span class="gold">x${State.luxuries[l.id]}</span></div>
-                <button class="action-btn btn-purple" onclick="Core.Lifestyle.buyLuxury('${l.id}')">COMPRAR $${fmt(l.cost)} LIMPIO</button>
+                <div class="tiny muted" style="margin-top:6px">$${fmt(l.cost)} limpio c/u</div>${this.bulkBtns(`Core.Lifestyle.buyLuxury('${l.id}'`, l.cost, 'btn-purple')}
             </div>`).join('');
         const cp = $('casino-panel');
         if (State.investments.casino > 0) {
@@ -596,21 +596,33 @@ Core.Lifestyle = {
                 </div>`;
         } else cp.innerHTML = '<p class="muted">Compra el Casino Golden Cage para jugar a la ruleta.</p>';
     },
-    buyProperty(id) {
+    // botones de compra en bola: x1, x10, x100 y MÁX (todo lo que alcance con tu limpio)
+    bulkBtns(call, cost, cls) {
+        const max = Math.floor(State.money.clean / cost);
+        return `<div class="btn-row bulk-row">${[1, 10, 100].map(n => `<button class="action-btn ${cls}" style="margin:0" onclick="${call}, ${n})" ${max < n ? 'disabled' : ''}>x${n}</button>`).join('')}
+            <button class="action-btn ${cls}" style="margin:0" onclick="${call}, 'max')" ${max < 1 ? 'disabled' : ''}>MÁX${max > 1 ? ' (' + fmt(max) + ')' : ''}</button></div>`;
+    },
+    howMany(cost, n) { const max = Math.floor(State.money.clean / cost); return n === 'max' ? max : Math.min(+n || 1, max); },
+    buyProperty(id, n = 1) {
         const p = Config.investments.find(i => i.id === id);
-        if (!Core.pay('clean', p.cost)) return;
-        State.investments[id]++;
+        n = this.howMany(p.cost, n);
+        if (n < 1) return UI.notify('No te alcanza el dinero limpio.', 'bad');
+        State.money.clean -= p.cost * n;
+        State.investments[id] = (State.investments[id] || 0) + n;
         Sfx.cash();
-        UI.notify(`${p.name} comprado.`);
+        UI.notify(n > 1 ? `Compraste ${fmt(n)} × ${p.name} por $${fmt(p.cost * n)}.` : `${p.name} comprado.`);
         if (id === 'island') Core.News.add('Misterioso comprador adquiere isla privada en el Caribe');
         this.render();
     },
-    buyLuxury(id) {
+    buyLuxury(id, n = 1) {
         const l = Config.luxuries.find(i => i.id === id);
-        if (!Core.pay('clean', l.cost)) return;
-        State.luxuries[id]++;
-        if (id === 'ak47') State.armyPower += 0.1;
+        n = this.howMany(l.cost, n);
+        if (n < 1) return UI.notify('No te alcanza el dinero limpio.', 'bad');
+        State.money.clean -= l.cost * n;
+        State.luxuries[id] += n;
+        if (id === 'ak47') State.armyPower += 0.1 * n;
         Sfx.cash();
+        if (n > 1) UI.notify(`${l.icon} Compraste ${fmt(n)} × ${l.name} por $${fmt(l.cost * n)}. Ya tienes ${fmt(State.luxuries[id])}.`);
         this.render();
     },
     gamble(color) {
