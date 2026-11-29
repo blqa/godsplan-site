@@ -233,6 +233,7 @@ Core.Saga = {
         if (this.flag('pacto') === 'firmado') p += 0.15;
         if (this.flag('pacto') === 'roto') p -= 0.1;
         if (this.flag('paloma') === true) p += 0.05;
+        if (this.flag('coleFile')) p += 0.1;
         return clamp(p, 0.15, 0.95);
     },
 

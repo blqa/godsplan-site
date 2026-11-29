@@ -20,6 +20,7 @@ Core.Logistics = {
         c *= Core.Family.mod('seizure');
         c *= Core.Saga.seize(d);
         c *= Core.WarX.corridor(d);
+        if (d >= 3 && ((State.golpes.buffs || {}).aduana || 0) > State.stats.playTime) c *= 0.7;
         if (d >= 2) c *= 1 - 0.3 * Core.War.escortFactor();
         return clamp(c, 0, 0.4);
     },
