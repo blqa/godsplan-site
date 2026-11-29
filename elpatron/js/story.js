@@ -331,7 +331,9 @@ Core.Legacy = {
         setText('legacy-runs', Legacy.runs);
         setText('legacy-dynasty', `Vas en la ${dynastyName(State.dynasty || 0)}${State.dynasty ? ` (cárteles x${dynMult().toFixed(1)} más duros)` : ''}. Tu próximo retiro abre la ${dynastyName(Legacy.runs + 1)}: cárteles x${dynastyMult(Legacy.runs + 1).toFixed(1)} más duros.${State.aguila.done ? ` 🦅 Pacto firmado: +${Config.aguila.PACT_LEGACY} Legado al ganar.` : ''}`);
     },
+    alreadyRetired() { return !!(State.runId && (Legacy.retired || []).includes(State.runId)); },
     winGame() {
+        if (this.alreadyRetired()) return this.retire(0, true);
         if (this.goalsMet() < 4) return UI.notify('Aún no cumples todas las condiciones.', 'bad');
         const pact = State.aguila.done ? Config.aguila.PACT_LEGACY : 0;
         const L = Core.Me.legend(), extreme = L.min !== undefined || L.max !== undefined ? 5 : 0;
@@ -343,6 +345,7 @@ Core.Legacy = {
         ]);
     },
     earlyRetire() {
+        if (this.alreadyRetired()) return this.retire(0, false);
         const pts = this.pointsFor();
         if (pts < 1) return UI.notify('Necesitas al menos $1M de patrimonio para dejar huella.', 'bad');
         UI.modal('RETIRO ANTICIPADO', `Tu imperio se reinicia por completo y ganas ${pts} puntos de Legado (+${pts * 5}% producción y precio para siempre).\n\n¿Seguro?`, [
@@ -351,6 +354,14 @@ Core.Legacy = {
         ]);
     },
     retire(pts, won, title) {
+        Legacy.retired = Legacy.retired || [];
+        if (State.runId && Legacy.retired.includes(State.runId)) {
+            // esta partida ya se cobró: cargarla de nuevo no da puntos otra vez
+            Core.Save.wipe();
+            UI.modal('⚠️ ESTA PARTIDA YA SE RETIRÓ', 'Ya cobraste el Legado de esta partida. Cargar una copia vieja no da puntos otra vez.\n\nEmpieza una nueva dinastía para seguir sumando.', [{ text: 'ENTENDIDO', style: 'btn-gold', cb: () => location.reload() }]);
+            return;
+        }
+        if (State.runId) Legacy.retired = Legacy.retired.concat([State.runId]).slice(-50);
         Legacy.hall = (Legacy.hall || []).concat([{ alias: Core.Me.alias(), cartel: Core.Me.cartel(), emblem: Core.Me.emblem(), color: Core.Me.color(), title: won ? title || 'EL REY DE REYES' : 'RETIRO ANTICIPADO', pts, mins: Math.floor(State.stats.playTime / 60) }]).slice(-8);
         Legacy.points += pts;
         Legacy.runs += 1;

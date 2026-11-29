@@ -26,8 +26,8 @@ const fmtTime = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 6
 
 /* ---------- Legado (sobrevive a los reinicios) ---------- */
 const Legacy = (() => {
-    try { return Object.assign({ points: 0, runs: 0, wins: 0, hall: [] }, JSON.parse(localStorage.getItem(LEGACY_KEY) || '{}')); }
-    catch (e) { return { points: 0, runs: 0, wins: 0, hall: [] }; }
+    try { return Object.assign({ points: 0, runs: 0, wins: 0, hall: [], retired: [] }, JSON.parse(localStorage.getItem(LEGACY_KEY) || '{}')); }
+    catch (e) { return { points: 0, runs: 0, wins: 0, hall: [], retired: [] }; }
 })();
 const legacyMult = () => 1 + Legacy.points * 0.05;
 /* Dinastías: cada retiro (y cada punto de Legado) hace a los enemigos más duros.
@@ -47,6 +47,7 @@ function newState() {
     const zeroP = () => ({ weed: 0, meth: 0, coke: 0, heroin: 0, fenta: 0 });
     return {
         version: 37,
+        runId: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), // cada partida solo se puede retirar una vez
         mode: 'story',          // 'story' = Modo Historia, 'libre' = Modo Libre
         dynasty: dyn, dynMult: dm,
         unlocked: ['ops', 'story', 'logistics', 'assets'],
@@ -151,6 +152,8 @@ Core.Save = {
         const def = newState();
         // Merge con valores por defecto para que partidas viejas no truenen
         const merged = Object.assign(def, data);
+        // partidas de antes del runId: se identifican por personaje + dinastía (así no se cobran dos veces)
+        if (!data.runId) merged.runId = 'old:' + ((data.me && data.me.alias) || '') + '|' + ((data.me && data.me.cartel) || '') + '|' + (data.dynasty || 0);
         ['money', 'inv', 'ops', 'opsStatus', 'labs', 'military', 'militaryBought', 'market', 'sat', 'contacts', 'loan', 'story',
             'automation', 'luxuries', 'investments', 'shadow', 'timers', 'stats', 'aguila', 'research', 'siege', 'escape', 'golpes', 'family'].forEach(k => {
                 merged[k] = Object.assign(newState()[k], data[k] || {});
