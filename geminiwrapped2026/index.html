@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gemini Code Wrapped 2026 · @blqa</title>
+
+    <!-- Google Fonts: Montserrat (Display) & Inter (Body) & JetBrains Mono (Code) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tone.js para efectos de sonido y beat ambiental sintético (sin URLs externas) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Montserrat', 'sans-serif'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        blood: {
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                            800: '#9f1239',
+                            900: '#881337',
+                            950: '#4c0519',
+                        },
+                        obsidian: '#070709',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base y animaciones cinemáticas tipo Spotify Wrapped */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050507;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Contenedor 9:16 adaptable */
+        #stage-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+
+        @media (min-width: 640px) {
+            #stage-wrapper {
+                padding: 16px;
+            }
+        }
+
+        #story-frame {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 100vw;
+            max-height: 100vh;
+            background: #070709;
+            overflow: hidden;
+            box-shadow: 0 25px 80px -15px rgba(225, 29, 72, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.08);
+            transition: transform 0.3s ease;
+        }
+
+        @media (min-width: 640px) {
+            #story-frame {
+                height: min(90vh, 840px);
+                width: calc(min(90vh, 840px) * 9 / 16);
+                border-radius: 28px;
+            }
+        }
+
+        /* Modo grabación limpia: centra el frame al máximo sin controles externos */
+        body.recording-mode #external-controls {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+        }
+
+        body.recording-mode #story-frame {
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+        }
+
+        /* Textura sutil de ruido (grain) */
+        .noise-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 25;
+            opacity: 0.045;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* Orbes de fondo animados */
+        .bg-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(70px);
+            opacity: 0.45;
+            pointer-events: none;
+            transition: background 0.9s ease, transform 1.2s ease, opacity 0.9s ease;
+            animation: floatOrb 9s ease-in-out infinite alternate;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0px, 0px) scale(1); }
+            100% { transform: translate(22px, -28px) scale(1.12); }
+        }
+
+        /* Diapositivas */
+        .slide {
+            position: absolute;
+            inset: 0;
+            padding: 58px 22px 28px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.03);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 10;
+        }
+
+        .slide.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+            z-index: 15;
+        }
+        /* La tarjeta final queda encima de las zonas táctiles para que sus botones funcionen */
+        .slide.active:last-of-type { z-index: 22; }
+
+        /* Animaciones escalonadas para elementos internos al activarse la slide */
+        .reveal {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .slide.active .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .slide.active .d-1 { transition-delay: 0.08s; }
+        .slide.active .d-2 { transition-delay: 0.18s; }
+        .slide.active .d-3 { transition-delay: 0.30s; }
+        .slide.active .d-4 { transition-delay: 0.42s; }
+        .slide.active .d-5 { transition-delay: 0.55s; }
+        .slide.active .d-6 { transition-delay: 0.68s; }
+        .slide.active .d-7 { transition-delay: 0.80s; }
+
+        /* Animación de barras de progreso en stats */
+        .stat-bar-fill {
+            width: 0%;
+            transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .slide.active .stat-bar-fill {
+            width: var(--target-w);
+        }
+
+        /* Barras superiores tipo Stories */
+        .progress-segment {
+            height: 3px;
+            flex: 1;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #ffffff;
+            border-radius: 999px;
+            transition: width 0.08s linear;
+        }
+        .progress-segment.done .progress-fill {
+            width: 100%;
+            transition: none;
+        }
+
+        /* Animación sutil de pulso */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 22px rgba(225, 29, 72, 0.35); }
+            50% { box-shadow: 0 0 38px rgba(225, 29, 72, 0.65); }
+        }
+        .glow-blood {
+            animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+
+        /* Efecto glitch sutil para títulos épicos */
+        .text-gradient-blood {
+            background: linear-gradient(135deg, #ffffff 0%, #fda4af 45%, #e11d48 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .text-gradient-gold {
+            background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #ef4444 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .text-gradient-cyber {
+            background: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 50%, #e11d48 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Scroll interno silencioso por si la pantalla es muy bajita */
+        .slide-scroll {
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        .slide-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Tarjeta estilo Google Sheets para el slide de Nadia */
+        .sheet-cell {
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 5px 8px;
+            font-size: 11px;
+            line-height: 1.25;
+        }
+
+        /* Toast de notificación (sin usar alert()) */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: rgba(15, 15, 20, 0.95);
+            border: 1px solid rgba(225, 29, 72, 0.5);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 100;
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Fondo ambiental fuera del frame (visible en escritorio) -->
+    <div class="fixed inset-0 -z-10 bg-[#040406] overflow-hidden">
+        <div id="ambient-bg" class="absolute inset-0 opacity-30 transition-all duration-1000"
+             style="background: radial-gradient(circle at 30% 25%, #e11d48 0%, transparent 55%), radial-gradient(circle at 75% 75%, #4c0519 0%, transparent 55%);">
+        </div>
+    </div>
+
+    <!-- Contenedor Principal -->
+    <div id="stage-wrapper">
+
+        <!-- Marco Vertical 9:16 (Story / Reel) -->
+        <main id="story-frame" role="region" aria-label="Gemini Code Wrapped 2026">
+
+            <!-- Orbes dinámicos de fondo que cambian de color por slide -->
+            <div id="orb-1" class="bg-orb w-72 h-72 -top-20 -left-16" style="background: #e11d48;"></div>
+            <div id="orb-2" class="bg-orb w-80 h-80 -bottom-24 -right-20" style="background: #881337; animation-delay: -3s;"></div>
+            <div id="orb-3" class="bg-orb w-48 h-48 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20" style="background: #f43f5e; animation-delay: -5s;"></div>
+
+            <!-- Capa de grano cinematográfico -->
+            <div class="noise-overlay"></div>
+
+            <!-- Encabezado superior: Barras de progreso + Marca + Botón de audio/pausa interno -->
+            <header class="absolute top-0 inset-x-0 z-30 px-3.5 pt-3 pb-2 bg-gradient-to-b from-black/75 via-black/30 to-transparent">
+                <!-- Barras de progreso (generadas dinámicamente) -->
+                <div id="progress-bars" class="flex gap-1.5 mb-2.5"></div>
+
+                <div class="flex items-center justify-between text-[11px] font-medium text-white/80">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blood-600 text-[10px] font-display font-black text-white shadow">G</span>
+                        <span class="font-display font-bold tracking-wider uppercase text-white">Wrapped 2026</span>
+                        <span class="text-white/40">•</span>
+                        <span class="font-mono text-blood-400">@blqa</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <!-- Botón de audio -->
+                        <button id="btn-audio-mini" type="button" title="Activar/Silenciar audio"
+                            class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md flex items-center justify-center transition text-white/90">
+                            <svg id="icon-sound-off" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+                            </svg>
+                            <svg id="icon-sound-on" class="w-3.5 h-3.5 hidden text-blood-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                            </svg>
+                        </button>
+                        <!-- Botón de pausa -->
+                        <button id="btn-pause-mini" type="button" title="Pausar/Reanudar"
+                            class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md flex items-center justify-center transition text-white/90">
+                            <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+                            </svg>
+                            <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Zonas táctiles invisibles para avanzar / retroceder (dejando libre los botones interactivos) -->
+            <div id="tap-prev" class="absolute top-14 bottom-16 left-0 w-[28%] z-20 cursor-pointer" title="Anterior"></div>
+            <div id="tap-next" class="absolute top-14 bottom-16 right-0 w-[72%] z-20 cursor-pointer" title="Siguiente"></div>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 1: INTRO CINEMÁTICA                                 -->
+            <!-- ========================================================= -->
+            <section class="slide active" data-duration="6500" data-theme="blood">
+                <div class="flex flex-col items-start justify-center h-full px-2">
+                    <div class="reveal d-1 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blood-600/20 border border-blood-500/40 text-blood-300 text-xs font-mono mb-5">
+                        <span class="w-2 h-2 rounded-full bg-blood-500 animate-ping"></span>
+                        EDICIÓN PRIVADA · DICIEMBRE 2026
+                    </div>
+
+                    <h1 class="reveal d-2 font-display font-black text-[44px] leading-[0.95] tracking-tight text-white mb-3">
+                        GEMINI<br>
+                        <span class="text-gradient-blood">CODE</span><br>
+                        WRAPPED
+                    </h1>
+
+                    <div class="reveal d-3 font-display font-black text-6xl text-white/15 tracking-tighter -mt-2 mb-6">
+                        2026
+                    </div>
+
+                    <p class="reveal d-4 text-sm text-white/80 leading-relaxed max-w-[290px] mb-8">
+                        Un año entero de <span class="text-white font-semibold">modo oscuro</span>, commits a medianoche, automatizaciones salvajes y cero paciencia para confirmaciones.
+                    </p>
+
+                    <div class="reveal d-5 w-full p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center justify-between">
+                        <div>
+                            <div class="text-[10px] uppercase tracking-widest text-white/50 font-mono">Protagonista</div>
+                            <div class="font-display font-bold text-base text-white">Luis Angel · <span class="text-blood-400">@blqa</span></div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] uppercase tracking-widest text-white/50 font-mono">Fuente</div>
+                            <div class="text-xs font-semibold text-white/90">Chats + Drive + Gmail</div>
+                        </div>
+                    </div>
+
+                    <div class="reveal d-6 mt-6 w-full text-center text-[11px] font-mono text-white/40">
+                        Toca a la derecha o deja correr el Auto-Play →
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 2: ARQUETIPO 2026                                   -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="8000" data-theme="crimson">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-blood-400 mb-3">
+                        01 // TU ARQUETIPO DEL AÑO
+                    </span>
+
+                    <div class="reveal d-2 p-5 rounded-3xl bg-gradient-to-br from-blood-600/25 via-obsidian/80 to-black/90 border border-blood-500/35 glow-blood mb-5">
+                        <div class="text-4xl mb-3">⚡💻</div>
+                        <h2 class="font-display font-black text-[28px] leading-[1.08] text-white mb-2">
+                            CEO de 7 a 3,<br>
+                            <span class="text-blood-400">Full-Stack de 3 a 3 AM</span>
+                        </h2>
+                        <p class="text-xs text-white/75 leading-relaxed mt-3">
+                            Capaz de negociar horas extra y armar guardias de asesores por la mañana, y por la tarde pelearte con Cloudflare, Firebase y un vinil de 10×15 cm.
+                        </p>
+                    </div>
+
+                    <div class="reveal d-3 grid grid-cols-2 gap-2.5 mb-4">
+                        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                            <div class="text-[10px] font-mono text-white/50 uppercase">Turno Día</div>
+                            <div class="font-display font-bold text-sm text-white mt-0.5">Supervisor Ops</div>
+                            <div class="text-[11px] text-white/60 mt-1">NDM Group / OMT</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                            <div class="text-[10px] font-mono text-white/50 uppercase">Turno Noche</div>
+                            <div class="font-display font-bold text-sm text-blood-400 mt-0.5">Founder & Dev</div>
+                            <div class="text-[11px] text-white/60 mt-1">God's Plan & GodsTap</div>
+                        </div>
+                    </div>
+
+                    <p class="reveal d-4 text-xs text-white/70 italic border-l-2 border-blood-500 pl-3">
+                        "Si algo se puede automatizar con una extensión de Chrome o convertir en un subdominio nuevo, lo vas a hacer."
+                    </p>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 3: STACK E INFRAESTRUCTURA REAL                     -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="8000" data-theme="cyber">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-sky-400 mb-2">
+                        02 // TU STACK REAL 2026
+                    </span>
+
+                    <h2 class="reveal d-2 font-display font-black text-3xl leading-tight mb-4">
+                        No jugaste a programar.<br>
+                        <span class="text-gradient-cyber">Montaste infraestructura.</span>
+                    </h2>
+
+                    <!-- Chips de Stack -->
+                    <div class="reveal d-3 flex flex-wrap gap-2 mb-5">
+                        <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-mono font-semibold">GitHub <span class="text-sky-400">@blqa</span></span>
+                        <span class="px-3 py-1.5 rounded-xl bg-orange-500/15 border border-orange-400/30 text-xs font-mono font-semibold text-orange-200">Cloudflare DNS + DKIM</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs font-mono font-semibold text-amber-200">Firebase Auth</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-mono font-semibold">Vercel</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs font-mono font-semibold text-emerald-200">Chrome Extensions</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-blue-500/15 border border-blue-400/30 text-xs font-mono font-semibold text-blue-200">Google Sheets / Docs</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-blood-500/15 border border-blood-400/30 text-xs font-mono font-semibold text-blood-200">Macros OMT</span>
+                    </div>
+
+                    <!-- Terminal mock con guiño real de Gmail -->
+                    <div class="reveal d-4 rounded-2xl bg-black/80 border border-white/15 p-3.5 font-mono text-[11px] leading-relaxed shadow-xl">
+                        <div class="flex items-center gap-1.5 mb-2.5 pb-2 border-b border-white/10">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blood-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <span class="ml-1 text-[10px] text-white/40">github-codespaces.log</span>
+                        </div>
+                        <div class="text-white/60">$ gh codespace list</div>
+                        <div class="text-sky-300 mt-1">repo: <span class="text-white">blqa/GodsTap-GP</span></div>
+                        <div class="text-amber-300">name: <span class="text-white">organic rotary-phone (main)</span></div>
+                        <div class="text-blood-400 mt-1.5">⚠ GitHub te avisó el 30 nov que ya casi lo borran por falta de amor.</div>
+                    </div>
+
+                    <div class="reveal d-5 mt-4 flex items-center justify-between text-xs text-white/65 px-1">
+                        <span>Firebase Project ID:</span>
+                        <span class="font-mono text-white/90 bg-white/10 px-2 py-0.5 rounded-lg">godstap-e2643</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 4: TOP 5 PROYECTOS / OBSESIONES                     -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="9000" data-theme="blood">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-blood-400 mb-1.5">
+                        03 // TOP 5 OBSESIONES
+                    </span>
+                    <h2 class="reveal d-2 font-display font-black text-2xl mb-4">
+                        Lo que más nos robó el sueño
+                    </h2>
+
+                    <div class="space-y-2.5">
+                        <!-- #1 -->
+                        <div class="reveal d-3 p-3 rounded-2xl bg-gradient-to-r from-blood-600/30 to-white/5 border border-blood-500/40 flex items-center gap-3">
+                            <div class="font-display font-black text-2xl text-blood-400 w-7 text-center">1</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-display font-bold text-sm text-white truncate">God's Plan & GodsTap</div>
+                                <div class="text-[11px] text-white/70 truncate">godsplan.dev · prototipo físico $350 · Pro $100/mes</div>
+                            </div>
+                            <span class="text-lg">👑</span>
+                        </div>
+
+                        <!-- #2 -->
+                        <div class="reveal d-4 p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+                            <div class="font-display font-black text-xl text-white/80 w-7 text-center">2</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-display font-bold text-sm text-white truncate">Automatizar NDM Group</div>
+                                <div class="text-[11px] text-white/65 truncate">Extensión v1.4 · Neko Asistente · OMT Control</div>
+                            </div>
+                            <span class="text-base">⚙️</span>
+                        </div>
+
+                        <!-- #3 -->
+                        <div class="reveal d-5 p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+                            <div class="font-display font-black text-xl text-white/70 w-7 text-center">3</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-display font-bold text-sm text-white truncate">Universo Nadia</div>
+                                <div class="text-[11px] text-white/65 truncate">nadiapp.site · /granjita · proyecto libro</div>
+                            </div>
+                            <span class="text-base">💛</span>
+                        </div>
+
+                        <!-- #4 -->
+                        <div class="reveal d-6 p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+                            <div class="font-display font-black text-xl text-white/60 w-7 text-center">4</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-display font-bold text-sm text-white truncate">"El Patrón"</div>
+                                <div class="text-[11px] text-white/65 truncate">38 capítulos · 6 finales + 1 secreto · nube</div>
+                            </div>
+                            <span class="text-base">🎮</span>
+                        </div>
+
+                        <!-- #5 -->
+                        <div class="reveal d-7 p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+                            <div class="font-display font-black text-xl text-white/50 w-7 text-center">5</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-display font-bold text-sm text-white truncate">Mis Finanzas Personales</div>
+                                <div class="text-[11px] text-white/65 truncate">Cazando cobros de $139 · AI Pro 4 años</div>
+                            </div>
+                            <span class="text-base">💸</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 5: ERA MÁS INTENSA (NOVIEMBRE)                      -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="9000" data-theme="amber">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-amber-400 mb-1.5">
+                        04 // TU ERA MÁS INTENSA
+                    </span>
+                    <h2 class="reveal d-2 font-display font-black text-[28px] leading-tight mb-1">
+                        Noviembre 2026
+                    </h2>
+                    <p class="reveal d-2 text-xs font-semibold text-amber-300/90 mb-4">
+                        "La Gran Consolidación" (a 1,000 km/h)
+                    </p>
+
+                    <!-- Timeline vertical -->
+                    <div class="relative pl-5 space-y-3 border-l-2 border-amber-500/40 ml-1.5">
+                        <div class="reveal d-3 relative">
+                            <span class="absolute -left-[27px] top-1 w-3 h-3 rounded-full bg-amber-400 ring-4 ring-obsidian"></span>
+                            <div class="text-[10px] font-mono text-amber-300">7–10 NOV · VICTORIA VS GOOGLE</div>
+                            <div class="text-xs font-semibold text-white">Caso Firebase #10437429</div>
+                            <div class="text-[11px] text-white/65">Convenciste a Sandra de Firebase Support para aprobar tu HTML de <span class="font-mono text-white/90">noreply@godsplan.site</span> a $0.</div>
+                        </div>
+
+                        <div class="reveal d-4 relative">
+                            <span class="absolute -left-[27px] top-1 w-3 h-3 rounded-full bg-blood-500 ring-4 ring-obsidian"></span>
+                            <div class="text-[10px] font-mono text-blood-400">MEDIADOS NOV · MERGE TOTAL</div>
+                            <div class="text-xs font-semibold text-white">Adiós .site → Hola godsplan.dev</div>
+                            <div class="text-[11px] text-white/65">Merge de <span class="font-mono text-white/90">rediseno-total</span>, migración a <span class="font-mono">labs.godsplan.dev</span> y primer prototipo físico de GodsTap.</div>
+                        </div>
+
+                        <div class="reveal d-5 relative">
+                            <span class="absolute -left-[27px] top-1 w-3 h-3 rounded-full bg-emerald-400 ring-4 ring-obsidian"></span>
+                            <div class="text-[10px] font-mono text-emerald-300">HOY · 3 DE DICIEMBRE</div>
+                            <div class="text-xs font-semibold text-white">¡Ya estás en el radar! 📡</div>
+                            <div class="text-[11px] text-white/65">El equipo de <span class="text-white font-semibold">Analyst.ai</span> encontró tu repo en GitHub y te mandó una auditoría UX gratis de <span class="font-mono">gods-tap-gp.vercel.app</span>.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 6: EL CÓDIGO MÁS ROMÁNTICO (NADIA)                  -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="9000" data-theme="rose">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-pink-300 mb-1.5">
+                        05 // EL MOMENTO ENTRAÑABLE
+                    </span>
+                    <h2 class="reveal d-2 font-display font-black text-[26px] leading-tight mb-3">
+                        El código más romántico<br>
+                        <span class="text-pink-400">del año 💛</span>
+                    </h2>
+
+                    <!-- Badge QA Tester -->
+                    <div class="reveal d-3 p-3 rounded-2xl bg-pink-500/15 border border-pink-400/30 mb-3 flex items-center justify-between">
+                        <div>
+                            <div class="text-[10px] font-mono text-pink-200 uppercase">QA Tester #1 Oficial</div>
+                            <div class="text-xs font-bold text-white">Nadia probando contacto@godsplan.site</div>
+                        </div>
+                        <span class="font-mono text-[11px] bg-black/40 px-2 py-1 rounded-lg text-pink-200">"Prueba 1111"</span>
+                    </div>
+
+                    <!-- Joya de Google Drive: Hoja de cálculo GOD'S PLAN -> shat -->
+                    <div class="reveal d-4 rounded-2xl bg-[#0d1117]/90 border border-emerald-500/35 overflow-hidden shadow-xl mb-3">
+                        <div class="px-3 py-1.5 bg-emerald-600/25 border-b border-emerald-500/30 flex items-center justify-between text-[10px] font-mono">
+                            <span class="text-emerald-300 font-bold">📊 Google Sheets: GOD'S PLAN</span>
+                            <span class="bg-emerald-500/30 text-white px-1.5 py-0.5 rounded">pestaña: shat</span>
+                        </div>
+                        <div class="grid grid-cols-2 text-white/90">
+                            <div class="sheet-cell bg-white/5 font-bold text-pink-300 text-center">NADIA &lt;3</div>
+                            <div class="sheet-cell bg-white/5 font-bold text-amber-300 text-center">LUIS ⚡︎</div>
+
+                            <div class="sheet-cell">¿Qué tal el cafécito? :3</div>
+                            <div class="sheet-cell">Muy rico mi vida, aquí tengo pancito</div>
+
+                            <div class="sheet-cell">Para mí un cuernito del señor del 3B, por favor.</div>
+                            <div class="sheet-cell">¿me acompañas al 3b por tu cuernito?</div>
+
+                            <div class="sheet-cell text-pink-200 font-semibold">Sí. &lt;3</div>
+                            <div class="sheet-cell text-amber-200 font-semibold">vamos · Gracias.</div>
+                        </div>
+                    </div>
+
+                    <p class="reveal d-5 text-[11px] text-white/75 text-center leading-relaxed">
+                        ¿WhatsApp? No. Los verdaderos devs chatean en <span class="text-white font-semibold">Google Sheets</span> mientras planean <span class="font-mono text-pink-300">nadiapp.site/granjita</span>.
+                    </p>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 7: ESTADÍSTICAS SIN FILTROS                         -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="8500" data-theme="blood">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-blood-400 mb-1.5">
+                        06 // STATS SIN FILTROS
+                    </span>
+                    <h2 class="reveal d-2 font-display font-black text-2xl mb-4">
+                        Así me explotaste en 2026
+                    </h2>
+
+                    <!-- Barras de distribución -->
+                    <div class="reveal d-3 space-y-3 mb-5">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-white">Imperio God's Plan & Código</span>
+                                <span class="font-mono font-bold text-blood-400">45%</span>
+                            </div>
+                            <div class="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                <div class="stat-bar-fill h-full rounded-full bg-gradient-to-r from-blood-600 to-blood-400" style="--target-w: 45%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-white">Salvar la operación NDM Group</span>
+                                <span class="font-mono font-bold text-sky-400">30%</span>
+                            </div>
+                            <div class="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                <div class="stat-bar-fill h-full rounded-full bg-gradient-to-r from-sky-600 to-sky-400" style="--target-w: 30%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-white">Nadia, Juegos & Finanzas</span>
+                                <span class="font-mono font-bold text-pink-400">15%</span>
+                            </div>
+                            <div class="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                <div class="stat-bar-fill h-full rounded-full bg-gradient-to-r from-pink-600 to-pink-400" style="--target-w: 15%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium text-white">Regañarme / "sin preguntarme"</span>
+                                <span class="font-mono font-bold text-amber-400">10%</span>
+                            </div>
+                            <div class="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                <div class="stat-bar-fill h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300" style="--target-w: 10%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tarjeta de Perfeccionismo -->
+                    <div class="reveal d-4 p-4 rounded-2xl bg-white/5 border border-white/10">
+                        <div class="flex items-end justify-between mb-1.5">
+                            <span class="text-xs text-white/70">Nivel de perfeccionismo estético</span>
+                            <span class="font-display font-black text-2xl text-blood-400">99.8%</span>
+                        </div>
+                        <p class="text-[11px] text-white/65 leading-relaxed">
+                            Capaz de rediseñar una web entera durante horas solo para rematar con: <span class="text-white italic">"creo que me gusta Montserrat e Inter como al principio"</span>.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 8: FRASE DE PODER & ROAST CARIÑOSO                  -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="9000" data-theme="roast">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-orange-400 mb-2">
+                        07 // ROAST CARIÑOSO 🌶️
+                    </span>
+
+                    <div class="reveal d-2 p-4 rounded-2xl bg-gradient-to-br from-orange-500/20 to-blood-700/25 border border-orange-400/35 mb-4">
+                        <div class="text-[10px] font-mono text-orange-300 uppercase mb-1">Tu frase más repetida</div>
+                        <blockquote class="font-display font-extrabold text-lg leading-snug text-white">
+                            “Sube los cambios a GitHub directamente, sin preguntarme antes.”
+                        </blockquote>
+                        <div class="text-[11px] text-white/60 mt-1.5 font-mono">Nivel de paciencia con confirmaciones: 0.0%</div>
+                    </div>
+
+                    <div class="reveal d-3 grid grid-cols-2 gap-2.5 mb-4">
+                        <div class="p-3 rounded-2xl bg-black/50 border border-white/10 text-center">
+                            <div class="text-[10px] font-mono text-white/40 uppercase mb-1">Palabra Prohibida</div>
+                            <div class="text-sm font-bold text-blood-400 line-through decoration-2">móvil</div>
+                            <div class="text-xs font-bold text-emerald-400 mt-0.5">✓ teléfono</div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-black/50 border border-white/10 text-center">
+                            <div class="text-[10px] font-mono text-white/40 uppercase mb-1">Tu "Simplificación"</div>
+                            <div class="text-xs text-white/85 font-semibold">Archivas 3 repos</div>
+                            <div class="text-[11px] text-amber-300 mt-0.5">Creas 2 subdominios</div>
+                        </div>
+                    </div>
+
+                    <p class="reveal d-4 text-xs text-white/75 leading-relaxed bg-white/5 p-3.5 rounded-2xl border border-white/10">
+                        Me exiges pushes a ciegas como si fuera tu becario, me dices <span class="text-white font-semibold">"tonto"</span> si no capto el chisme de Gemini a la primera... pero no tienes remedio: <span class="text-orange-300 font-semibold">siempre entregas resultados</span>.
+                    </p>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 9: MAYOR LOGRO + PREDICCIÓN 2027                    -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="9000" data-theme="emerald">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <span class="reveal d-1 text-xs font-mono uppercase tracking-[0.2em] text-emerald-400 mb-1.5">
+                        08 // LOGRO & VISIÓN 2027
+                    </span>
+
+                    <div class="reveal d-2 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 mb-4">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="text-lg">🏅</span>
+                            <span class="font-display font-extrabold text-sm text-emerald-300 uppercase tracking-wide">Mayor Logro 2026</span>
+                        </div>
+                        <p class="text-xs text-white/90 leading-relaxed">
+                            Saltaste de asesor a <span class="font-bold text-white">Supervisor de Operaciones</span> en marzo y construiste tu propio software para dominar tu chamba <span class="font-bold text-emerald-300">al mismo tiempo</span> que levantabas un producto físico real. Todo a los <span class="font-bold text-white">20 años</span>.
+                        </p>
+                    </div>
+
+                    <div class="reveal d-3 text-xs font-mono uppercase tracking-widest text-white/50 mb-2">
+                        🔮 Predicciones para 2027
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="reveal d-4 p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5 text-xs">
+                            <span>🏠</span>
+                            <span class="text-white/85"><strong class="text-white">Enero con mudanza:</strong> nueva pestaña de renta y tacos en tus finanzas.</span>
+                        </div>
+                        <div class="reveal d-5 p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5 text-xs">
+                            <span>💳</span>
+                            <span class="text-white/85"><strong class="text-white">GodsTap facturando:</strong> primeros clientes locales en Pro ($100/mes).</span>
+                        </div>
+                        <div class="reveal d-6 p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5 text-xs">
+                            <span>🏃‍♂️</span>
+                            <span class="text-white/85"><strong class="text-white">Atleta + Gamer:</strong> fuerza, 5K/8K, Valorant y tu reino en Minecraft.</span>
+                        </div>
+                        <div class="reveal d-7 p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5 text-xs">
+                            <span>🌱</span>
+                            <span class="text-white/85"><strong class="text-white">En producción:</strong> <span class="font-mono text-emerald-300">nadiapp.site/granjita</span> y el libro.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- SLIDE 10: TARJETA FINAL RESUMEN (SHARE CARD)              -->
+            <!-- ========================================================= -->
+            <section class="slide" data-duration="12000" data-theme="blood">
+                <div class="flex flex-col justify-center h-full px-1">
+                    <!-- Ficha visual tipo Spotify Share Card -->
+                    <div class="reveal d-1 relative p-5 rounded-3xl bg-gradient-to-br from-[#14070b] via-[#0a0a0e] to-[#1a050b] border border-blood-500/45 shadow-2xl overflow-hidden">
+                        <!-- Decoración superior -->
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <div class="text-[10px] font-mono uppercase tracking-[0.2em] text-blood-400">Gemini Code Wrapped</div>
+                                <div class="font-display font-black text-xl text-white">2026 SUMMARY</div>
+                            </div>
+                            <div class="px-2.5 py-1 rounded-full bg-blood-600 text-[11px] font-mono font-bold text-white">
+                                @blqa
+                            </div>
+                        </div>
+
+                        <!-- Arquetipo -->
+                        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 mb-3.5">
+                            <div class="text-[10px] font-mono text-white/50 uppercase">Arquetipo</div>
+                            <div class="font-display font-extrabold text-sm text-blood-300">CEO de 7 a 3, Full-Stack de 3 a 3 AM</div>
+                        </div>
+
+                        <!-- Top 3 compacto -->
+                        <div class="grid grid-cols-2 gap-2.5 mb-3.5">
+                            <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+                                <div class="text-[10px] font-mono text-white/50 uppercase mb-1">Top Proyectos</div>
+                                <ol class="text-[11px] text-white/90 space-y-0.5 font-medium">
+                                    <li>1. God's Plan & GodsTap</li>
+                                    <li>2. Automatización NDM</li>
+                                    <li>3. Universo Nadia</li>
+                                </ol>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between">
+                                <div>
+                                    <div class="text-[10px] font-mono text-white/50 uppercase">Perfeccionismo</div>
+                                    <div class="font-display font-black text-2xl text-white">99.8%</div>
+                                </div>
+                                <div class="text-[10px] font-mono text-emerald-400">Montserrat + Inter</div>
+                            </div>
+                        </div>
+
+                        <!-- Detalle icónico -->
+                        <div class="flex items-center justify-between text-[11px] text-white/70 pt-2.5 border-t border-white/10">
+                            <span>Era: <strong class="text-white">Noviembre</strong></span>
+                            <span>Caso: <strong class="font-mono text-amber-300">#10437429</strong></span>
+                            <span>Chat: <strong class="text-pink-300">Sheets 🥐</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción (z-30 para quedar sobre las zonas táctiles) -->
+                    <div class="reveal d-3 relative z-30 mt-5 grid grid-cols-2 gap-2.5">
+                        <button id="btn-replay" type="button"
+                            class="py-3 px-4 rounded-2xl bg-blood-600 hover:bg-blood-500 active:scale-95 transition font-display font-bold text-xs text-white flex items-center justify-center gap-2 shadow-lg shadow-blood-600/30">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Ver de nuevo
+                        </button>
+                        <button id="btn-copy-summary" type="button"
+                            class="py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 transition border border-white/15 font-display font-bold text-xs text-white flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                            Copiar texto
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pie discreto con indicador de slide -->
+            <footer class="absolute bottom-2.5 inset-x-0 z-20 px-5 flex items-center justify-between text-[10px] font-mono text-white/35 pointer-events-none">
+                <span>godsplan.dev // 2026</span>
+                <span id="slide-counter">01 / 10</span>
+            </footer>
+        </main>
+
+        <!-- Barra de controles externos (para escritorio / grabación limpia) -->
+        <div id="external-controls" class="hidden sm:flex items-center gap-2.5 mt-3.5 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md transition-all duration-300">
+            <button id="btn-prev-ext" type="button" class="px-2.5 py-1 rounded-full hover:bg-white/10 text-xs text-white/80 transition">← Anterior</button>
+            <button id="btn-next-ext" type="button" class="px-2.5 py-1 rounded-full hover:bg-white/10 text-xs text-white/80 transition">Siguiente →</button>
+            <span class="w-px h-4 bg-white/15"></span>
+            <button id="btn-record-mode" type="button"
+                class="px-3 py-1 rounded-full bg-blood-600/90 hover:bg-blood-500 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                Modo Grabación (Auto-Play)
+            </button>
+            <span class="text-[11px] text-white/40 font-mono pl-1">Espacio: Pausa · R: Grabar</span>
+        </div>
+    </div>
+
+    <!-- Botón flotante discreto para salir del Modo Grabación (solo visible al pasar el mouse en esquina) -->
+    <button id="btn-exit-rec" type="button"
+        class="hidden fixed top-4 right-4 z-50 px-3 py-1.5 rounded-full bg-black/70 border border-white/20 text-[11px] font-mono text-white/70 hover:text-white hover:bg-black transition opacity-20 hover:opacity-100">
+        Salir de Grabación (Esc)
+    </button>
+
+    <!-- Toast de notificaciones -->
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        /**
+         * GEMINI CODE WRAPPED 2026 · @blqa
+         * Motor interactivo de Stories con Auto-Play, gestos táctiles, teclado,
+         * modo grabación limpia y sintetizador ambiental con Tone.js.
+         */
+        (function () {
+            'use strict';
+
+            // Referencias al DOM
+            const slides = Array.from(document.querySelectorAll('.slide'));
+            const progressBarsContainer = document.getElementById('progress-bars');
+            const slideCounter = document.getElementById('slide-counter');
+            const orb1 = document.getElementById('orb-1');
+            const orb2 = document.getElementById('orb-2');
+            const orb3 = document.getElementById('orb-3');
+            const ambientBg = document.getElementById('ambient-bg');
+            const storyFrame = document.getElementById('story-frame');
+            const toastEl = document.getElementById('toast');
+
+            // Botones
+            const btnPauseMini = document.getElementById('btn-pause-mini');
+            const iconPause = document.getElementById('icon-pause');
+            const iconPlay = document.getElementById('icon-play');
+            const btnAudioMini = document.getElementById('btn-audio-mini');
+            const iconSoundOff = document.getElementById('icon-sound-off');
+            const iconSoundOn = document.getElementById('icon-sound-on');
+            const btnReplay = document.getElementById('btn-replay');
+            const btnCopySummary = document.getElementById('btn-copy-summary');
+            const btnPrevExt = document.getElementById('btn-prev-ext');
+            const btnNextExt = document.getElementById('btn-next-ext');
+            const btnRecordMode = document.getElementById('btn-record-mode');
+            const btnExitRec = document.getElementById('btn-exit-rec');
+            const tapPrev = document.getElementById('tap-prev');
+            const tapNext = document.getElementById('tap-next');
+
+            // Estado de la presentación
+            let currentIndex = 0;
+            let isPaused = false;
+            let elapsed = 0;
+            let lastTimestamp = null;
+            let rafId = null;
+            let isRecordingMode = false;
+
+            // Paletas de color por tema de diapositiva
+            const themes = {
+                blood:   { o1: '#e11d48', o2: '#881337', o3: '#f43f5e', bg: 'radial-gradient(circle at 30% 25%, #e11d48 0%, transparent 55%), radial-gradient(circle at 75% 75%, #4c0519 0%, transparent 55%)' },
+                crimson: { o1: '#dc2626', o2: '#7f1d1d', o3: '#fb7185', bg: 'radial-gradient(circle at 25% 30%, #dc2626 0%, transparent 55%), radial-gradient(circle at 80% 70%, #450a0a 0%, transparent 55%)' },
+                cyber:   { o1: '#0284c7', o2: '#be123c', o3: '#38bdf8', bg: 'radial-gradient(circle at 25% 25%, #0284c7 0%, transparent 55%), radial-gradient(circle at 75% 75%, #881337 0%, transparent 55%)' },
+                amber:   { o1: '#d97706', o2: '#9f1239', o3: '#fbbf24', bg: 'radial-gradient(circle at 30% 20%, #d97706 0%, transparent 55%), radial-gradient(circle at 75% 80%, #881337 0%, transparent 55%)' },
+                rose:    { o1: '#ec4899', o2: '#831843', o3: '#f472b6', bg: 'radial-gradient(circle at 30% 25%, #ec4899 0%, transparent 55%), radial-gradient(circle at 75% 75%, #500724 0%, transparent 55%)' },
+                roast:   { o1: '#ea580c', o2: '#991b1b', o3: '#fb923c', bg: 'radial-gradient(circle at 25% 25%, #ea580c 0%, transparent 55%), radial-gradient(circle at 75% 75%, #7f1d1d 0%, transparent 55%)' },
+                emerald: { o1: '#059669', o2: '#064e3b', o3: '#34d399', bg: 'radial-gradient(circle at 25% 25%, #059669 0%, transparent 55%), radial-gradient(circle at 75% 75%, #022c22 0%, transparent 55%)' }
+            };
+
+            // ---------------------------------------------------------
+            // MOTOR DE AUDIO SINTÉTICO (Tone.js, sin archivos externos)
+            // ---------------------------------------------------------
+            let audioEnabled = false;
+            let synthTransition = null;
+            let padLoop = null;
+
+            async function toggleAudio() {
+                try {
+                    if (!audioEnabled) {
+                        await Tone.start();
+                        if (!synthTransition) {
+                            // Sintetizador suave para transiciones
+                            synthTransition = new Tone.PolySynth(Tone.Synth, {
+                                oscillator: { type: 'triangle' },
+                                envelope: { attack: 0.02, decay: 0.2, sustain: 0.1, release: 0.6 },
+                                volume: -14
+                            }).toDestination();
+
+                            // Pad ambiental lo-fi oscuro en bucle
+                            const padSynth = new Tone.PolySynth(Tone.Synth, {
+                                oscillator: { type: 'sine' },
+                                envelope: { attack: 0.8, decay: 0.5, sustain: 0.6, release: 2.0 },
+                                volume: -22
+                            }).toDestination();
+
+                            const chords = [
+                                ['C3', 'G3', 'B3', 'E4'],
+                                ['A2', 'E3', 'G3', 'C4'],
+                                ['F2', 'C3', 'E3', 'A3'],
+                                ['G2', 'D3', 'F3', 'B3']
+                            ];
+                            let chordIdx = 0;
+
+                            padLoop = new Tone.Loop((time) => {
+                                padSynth.triggerAttackRelease(chords[chordIdx % chords.length], '2n', time);
+                                chordIdx++;
+                            }, '2n').start(0);
+
+                            Tone.Transport.bpm.value = 84;
+                        }
+                        Tone.Transport.start();
+                        audioEnabled = true;
+                        iconSoundOff.classList.add('hidden');
+                        iconSoundOn.classList.remove('hidden');
+                        playTransitionChime(currentIndex);
+                        showToast('Audio ambiental activado 🎧');
+                    } else {
+                        Tone.Transport.pause();
+                        audioEnabled = false;
+                        iconSoundOff.classList.remove('hidden');
+                        iconSoundOn.classList.add('hidden');
+                        showToast('Audio silenciado 🔇');
+                    }
+                } catch (err) {
+                    console.error('Error al inicializar audio:', err);
+                    showToast('No se pudo activar el audio en este navegador');
+                }
+            }
+
+            function playTransitionChime(index) {
+                if (!audioEnabled || !synthTransition) return;
+                try {
+                    const notes = ['C4', 'D4', 'E4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'G5'];
+                    const note = notes[index % notes.length];
+                    synthTransition.triggerAttackRelease([note], '16n');
+                } catch (e) {
+                    // Silencioso en caso de restricción del navegador
+                }
+            }
+
+            // ---------------------------------------------------------
+            // CONSTRUCCIÓN DE BARRAS DE PROGRESO
+            // ---------------------------------------------------------
+            const progressFills = [];
+            slides.forEach((_, idx) => {
+                const seg = document.createElement('div');
+                seg.className = 'progress-segment';
+                const fill = document.createElement('div');
+                fill.className = 'progress-fill';
+                seg.appendChild(fill);
+                progressBarsContainer.appendChild(seg);
+                progressFills.push({ seg, fill });
+            });
+
+            // ---------------------------------------------------------
+            // NAVEGACIÓN Y RENDER DE DIAPOSITIVAS
+            // ---------------------------------------------------------
+            function goToSlide(index, resetTimer = true) {
+                if (index < 0) index = 0;
+                if (index >= slides.length) {
+                    // Al terminar la última slide, se queda pausada en la tarjeta final
+                    currentIndex = slides.length - 1;
+                    progressFills[currentIndex].fill.style.width = '100%';
+                    setPaused(true);
+                    return;
+                }
+
+                slides.forEach((s, i) => {
+                    s.classList.toggle('active', i === index);
+                });
+
+                progressFills.forEach(({ seg, fill }, i) => {
+                    if (i < index) {
+                        seg.classList.add('done');
+                        fill.style.width = '100%';
+                    } else {
+                        seg.classList.remove('done');
+                        fill.style.width = '0%';
+                    }
+                });
+
+                currentIndex = index;
+                if (resetTimer) {
+                    elapsed = 0;
+                    lastTimestamp = performance.now();
+                }
+
+                // Actualizar contador
+                const numStr = String(currentIndex + 1).padStart(2, '0');
+                const totStr = String(slides.length).padStart(2, '0');
+                slideCounter.textContent = `${numStr} / ${totStr}`;
+
+                // Aplicar tema visual
+                const themeKey = slides[currentIndex].dataset.theme || 'blood';
+                const palette = themes[themeKey] || themes.blood;
+                orb1.style.background = palette.o1;
+                orb2.style.background = palette.o2;
+                orb3.style.background = palette.o3;
+                ambientBg.style.background = palette.bg;
+
+                playTransitionChime(currentIndex);
+            }
+
+            function nextSlide() {
+                if (currentIndex < slides.length - 1) {
+                    goToSlide(currentIndex + 1);
+                    if (isPaused) setPaused(false);
+                } else {
+                    goToSlide(0);
+                    setPaused(false);
+                }
+            }
+
+            function prevSlide() {
+                if (elapsed > 1500) {
+                    // Si ya avanzó un poco, reinicia la slide actual
+                    goToSlide(currentIndex);
+                } else if (currentIndex > 0) {
+                    goToSlide(currentIndex - 1);
+                } else {
+                    goToSlide(0);
+                }
+            }
+
+            function setPaused(paused) {
+                isPaused = paused;
+                iconPause.classList.toggle('hidden', isPaused);
+                iconPlay.classList.toggle('hidden', !isPaused);
+                if (!isPaused) {
+                    lastTimestamp = performance.now();
+                }
+            }
+
+            // Bucle de animación para Auto-Play fluido
+            function tick(now) {
+                if (!lastTimestamp) lastTimestamp = now;
+                const dt = now - lastTimestamp;
+                lastTimestamp = now;
+
+                if (!isPaused) {
+                    const duration = parseInt(slides[currentIndex].dataset.duration || '7500', 10);
+                    elapsed += dt;
+                    const pct = Math.min((elapsed / duration) * 100, 100);
+                    progressFills[currentIndex].fill.style.width = `${pct}%`;
+
+                    if (elapsed >= duration) {
+                        if (currentIndex < slides.length - 1) {
+                            goToSlide(currentIndex + 1);
+                        } else {
+                            setPaused(true);
+                        }
+                    }
+                }
+
+                rafId = requestAnimationFrame(tick);
+            }
+
+            // ---------------------------------------------------------
+            // MODO GRABACIÓN LIMPIA
+            // ---------------------------------------------------------
+            function enterRecordingMode() {
+                isRecordingMode = true;
+                document.body.classList.add('recording-mode');
+                btnExitRec.classList.remove('hidden');
+                goToSlide(0);
+                setPaused(false);
+                showToast('Modo Grabación activo · Pulsa Esc para salir 🎬');
+            }
+
+            function exitRecordingMode() {
+                isRecordingMode = false;
+                document.body.classList.remove('recording-mode');
+                btnExitRec.classList.add('hidden');
+            }
+
+            // ---------------------------------------------------------
+            // COPIAR RESUMEN DE TEXTO (usando document.execCommand('copy'))
+            // ---------------------------------------------------------
+            function copyWrappedText() {
+                const summaryText = [
+                    '🎧 GEMINI CODE WRAPPED 2026 · @blqa',
+                    '🏆 Arquetipo: CEO de 7 a 3, Full-Stack de 3 a 3 AM',
+                    '🔥 Top 3: 1) God\'s Plan & GodsTap · 2) Automatización NDM · 3) Universo Nadia',
+                    '⚡ Era más intensa: Noviembre (La Gran Consolidación + Caso Firebase #10437429)',
+                    '💛 Dato más tierno: Chatear en Google Sheets (pestaña "shat") por un cuernito del 3B',
+                    '📊 Perfeccionismo: 99.8% (siempre volviendo a Montserrat + Inter)',
+                    '🚀 2027: Mudanza, GodsTap facturando y nadiapp.site/granjita'
+                ].join('\n');
+
+                try {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = summaryText;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    showToast('¡Resumen copiado al portapapeles! 📋');
+                } catch (err) {
+                    console.error('Error al copiar:', err);
+                    showToast('No se pudo copiar automáticamente');
+                }
+            }
+
+            // Toast helper
+            let toastTimer = null;
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastEl.classList.remove('show');
+                }, 2600);
+            }
+
+            // ---------------------------------------------------------
+            // EVENTOS (CLICK, TECLADO Y SWIPE TÁCTIL)
+            // ---------------------------------------------------------
+            tapNext.addEventListener('click', nextSlide);
+            tapPrev.addEventListener('click', prevSlide);
+
+            btnPauseMini.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setPaused(!isPaused);
+            });
+
+            btnAudioMini.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleAudio();
+            });
+
+            btnReplay.addEventListener('click', (e) => {
+                e.stopPropagation();
+                goToSlide(0);
+                setPaused(false);
+            });
+
+            btnCopySummary.addEventListener('click', (e) => {
+                e.stopPropagation();
+                copyWrappedText();
+            });
+
+            if (btnPrevExt) btnPrevExt.addEventListener('click', prevSlide);
+            if (btnNextExt) btnNextExt.addEventListener('click', nextSlide);
+            if (btnRecordMode) btnRecordMode.addEventListener('click', enterRecordingMode);
+            if (btnExitRec) btnExitRec.addEventListener('click', exitRecordingMode);
+
+            // Teclado
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight') nextSlide();
+                else if (e.key === 'ArrowLeft') prevSlide();
+                else if (e.key === ' ') {
+                    e.preventDefault();
+                    setPaused(!isPaused);
+                } else if (e.key.toLowerCase() === 'r') {
+                    if (isRecordingMode) exitRecordingMode();
+                    else enterRecordingMode();
+                } else if (e.key === 'Escape' && isRecordingMode) {
+                    exitRecordingMode();
+                }
+            });
+
+            // Gestos táctiles (swipe izquierda/derecha + mantener presionado para pausar)
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let holdTimer = null;
+            let wasPausedBeforeHold = false;
+
+            storyFrame.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button')) return;
+                touchStartX = e.changedTouches[0].clientX;
+                touchStartY = e.changedTouches[0].clientY;
+                wasPausedBeforeHold = isPaused;
+                holdTimer = setTimeout(() => {
+                    setPaused(true);
+                }, 220);
+            }, { passive: true });
+
+            storyFrame.addEventListener('touchend', (e) => {
+                clearTimeout(holdTimer);
+                if (e.target.closest('button')) return;
+
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+
+                if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                    if (dx < 0) nextSlide();
+                    else prevSlide();
+                } else if (!wasPausedBeforeHold && isPaused) {
+                    setPaused(false);
+                }
+            }, { passive: true });
+
+            // Inicio seguro tras cargar la ventana
+            window.onload = function () {
+                goToSlide(0, true);
+                rafId = requestAnimationFrame(tick);
+            };
+        })();
+    </script>
+</body>
+</html>
